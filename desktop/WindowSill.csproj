@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<OutputType>WinExe</OutputType>
+<Version>0.1.0</Version>
+<DebugType>none</DebugType><Deterministic>true</Deterministic>
+<RestoreSources>$(MSBuildProjectDirectory)</RestoreSources>
+<TargetFramework>net8.0-windows</TargetFramework>
+<UseWindowsForms>true</UseWindowsForms><AllowUnsafeBlocks>true</AllowUnsafeBlocks><Nullable>enable</Nullable>
+<ImplicitUsings>enable</ImplicitUsings><PlatformTarget>x64</PlatformTarget><ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode><AssemblyName>WindowSill</AssemblyName>
+</PropertyGroup>
+</Project>
