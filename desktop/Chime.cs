@@ -14,6 +14,22 @@ sealed class Chime : IDisposable {
     static readonly Lazy<short[]> Up=new(()=>Build(true));
     static readonly Lazy<short[]> Down=new(()=>Build(false));
 
+    static readonly Lazy<short[]> Pop=new(BuildPop);
+    // A little bubble with a soft body and a higher, delayed glint.
+    static short[] BuildPop(){
+        int frames=Rate*235/1000;
+        var pcm=new short[frames*2];
+        for(int i=0;i<frames;i++){
+            double t=i/(double)Rate;
+            double phase=Tau*(920*t-610*.036*(1-Exp(-t/.036)));
+            double pop=(1-Exp(-t/.004))*Exp(-t/.042)*(Sin(phase)+.15*Sin(phase*2)+.28*Sin(phase*.5));
+            double u=Max(0,t-.080);
+            double glint=.24*(1-Exp(-u/.006))*Exp(-u/.037)*Sin(Tau*1318.51*u);
+            double tail=.5-.5*Cos(PI*Min(1,(frames-1-i)/(.028*Rate)));
+            pcm[2*i]=pcm[2*i+1]=(short)Round(6950*(pop+glint)*tail);
+        }
+        return pcm;
+    }
     static short[] Build(bool open){
         int frames=(int)(Rate*(open?.385:.267));
         var mix=new double[frames*2];
@@ -48,22 +64,26 @@ sealed class Chime : IDisposable {
         }
         return pcm;
     }
-    public static short[] Samples(bool open,int percent){
-        var master=(open?Up:Down).Value;
+    public static short[] Samples(bool open,int percent)=>Scale((open?Up:Down).Value,percent);
+    public static short[] PokeSamples(int percent)=>Scale(Pop.Value,percent);
+    static short[] Scale(short[] master,int percent){
         double level=Clamp(percent,0,100)*.01;
         var pcm=new short[master.Length];
         for(int i=0;i<pcm.Length;i++)pcm[i]=(short)Round(master[i]*level);
         return pcm;
     }
-    public void Play(bool open,int percent){
+    long lastPop=-1000;
+    public void Play(bool open,int percent)=>Play(open,percent,ref last,95);
+    public void PlayPoke(int percent)=>Play(null,percent,ref lastPop,130);
+    void Play(bool? open,int percent,ref long previous,int cooldown){
         long now=Environment.TickCount64;
-        if(percent<=0||shutdown.IsCancellationRequested||now-last<95||Active>=2)return;
-        last=now;
+        if(percent<=0||shutdown.IsCancellationRequested||now-previous<cooldown||Active>=2)return;
+        previous=now;
         var token=shutdown.Token;
         Interlocked.Increment(ref active);
         _=Task.Run(async ()=>{
             try{
-                using var output=new VoiceFile(Samples(open,percent),Rate);
+                using var output=new VoiceFile(open is bool up?Samples(up,percent):PokeSamples(percent),Rate);
                 if(token.IsCancellationRequested)return;
                 output.Play();Error="";Interlocked.Increment(ref played);
                 long until=Environment.TickCount64+1000;

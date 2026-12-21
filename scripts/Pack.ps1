@@ -11,7 +11,7 @@ try {
     $tracked = @(git ls-tree -r --name-only HEAD)
     if ($LASTEXITCODE -or !$tracked.Count) { throw 'No source tree.' }
     foreach ($name in $tracked) {
-        if ($name -cnotmatch '^(\.gitattributes|\.gitignore|LICENSE|README\.md|AGENTS\.md|CONTRIBUTING\.md|Install\.ps1|desktop/([A-Za-z0-9]+\.cs|WindowSill\.csproj|ShianLipSync\.lua)|docs/(setup\.md|(sparrow|night|audition)\.png|shian-(q|bust)\.gif)|scripts/(Run-WithModels|Install-Release|Test|Pack)\.ps1)$') {
+        if ($name -cnotmatch '^(\.gitattributes|\.gitignore|LICENSE|README\.md|AGENTS\.md|CONTRIBUTING\.md|Install\.ps1|desktop/([A-Za-z0-9]+\.cs|WindowSill\.csproj|ShianLipSync\.lua)|docs/(setup\.md|(sparrow|night|audition)\.png|shian-(q|bust|poke)\.gif)|scripts/(Run-WithModels|Install-Release|Test|Pack)\.ps1)$') {
             throw "Unexpected public file: $name"
         }
     }

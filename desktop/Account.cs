@@ -177,6 +177,7 @@ sealed class NativeLedger{
             post("usage",Snapshot(local,false,fresh));
         }
         long signalTime=0;string signal="";
+        List<string>? asks=null;
         int failed=0;
         foreach(var (key,path) in active){
             stop.ThrowIfCancellationRequested();
@@ -198,6 +199,9 @@ sealed class NativeLedger{
                     if(log.Changed)reportDirty=true;
                 }
                 if(log.Subtask)continue;
+                if(!first&&log.QuestionTime>0&&Math.Abs(now-log.QuestionTime)<6500)
+                    (asks??=[]).Add("ask:"+log.Key);
+                log.QuestionTime=0;
                 if(first){
                     if(log.Busy&&now-log.StateAt<45000&&log.StateAt>signalTime){signal="work";signalTime=log.StateAt;}
                 }else if(log.Signal!=""&&log.SignalTime>Math.Max(previousTimestamp,signalTime)&&Math.Abs(now-log.SignalTime)<45000){
@@ -207,6 +211,7 @@ sealed class NativeLedger{
             }catch(Exception e) when(e is UnauthorizedAccessException or IOException){failed++;}
         }
         if(signal!=""){post(signal,null);previousTimestamp=signalTime;}
+        if(asks!=null)foreach(string ask in asks)post(ask,null);
         if(failed!=missing){reportDirty=true;missing=failed;}
         if(reportDirty||first||force){
             post("usage",Snapshot(local,true));reportDirty=false;

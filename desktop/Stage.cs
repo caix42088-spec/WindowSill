@@ -47,12 +47,100 @@ sealed class Stage : IDisposable {
         rougeLeft=r.Locate("RougeR")*scale+offset;rougeRight=r.Locate("RougeL")*scale+offset;
         center=(eyeLeft+eyeRight)*.5f;radius=focus*scale;
         if(gpu!=null){
-            try{gpu.Render(r,pixels,W,H,scale,px,py,aa);return;}
+            try{gpu.Render(r,pixels,W,H,scale,px,py,aa);}
             catch(Exception ex){Dispose();Backend="CPU · "+ex.Message;}
         }
-        if(ss.Length!=W*H*aa*aa)ss=new uint[W*H*aa*aa];
-        r.Render(ss,W*aa,H*aa,scale*aa,px*aa,py*aa);
-        if(aa==2)Core.Downsample(ss,pixels,W,H);else Array.Copy(ss,pixels,ss.Length);
+        if(gpu==null){
+            if(ss.Length!=W*H*aa*aa)ss=new uint[W*H*aa*aa];
+            r.Render(ss,W*aa,H*aa,scale*aa,px*aa,py*aa);
+            if(aa==2)Core.Downsample(ss,pixels,W,H);else Array.Copy(ss,pixels,ss.Length);
+        }
+        QuestionMarks(drive,q);
+        if(drive.PokeAge<.16f)
+            PokeHeart(drive.PreviousPokeAge,drive.PreviousPokeSide,peek,q,1-drive.PokeAge/.16f);
+        PokeHeart(drive.PokeAge,drive.PokeSide,peek,q,1);
+    }
+    unsafe void PokeHeart(float t,float side,float peek,bool q,float opacity){
+        if(t<=0||t>=.88f)return;
+        float fly=1-MathF.Pow(1-t/.88f,2);
+        float pop=Math.Min(1,t/.18f);
+        float fade=Math.Clamp((.88f-t)/.25f,0,1);
+        float size=H*(q?.085f:.063f)*(1-MathF.Pow(1-pop,3)+.22f*MathF.Sin(MathF.PI*pop))*(.6f+.4f*fade);
+        if(size<1)return;
+        float x=W*(.5f+side*((q?.247f:.155f)+.105f*fly+.015f*MathF.Sin(t*11)));
+        float y=H*((q?.50f:.38f)+peek*.29f-.30f*fly);
+        fixed(uint* bits=pixels){
+            using var bitmap=new Bitmap(W,H,W*4,PixelFormat.Format32bppPArgb,(nint)bits);
+            using var g=Graphics.FromImage(bitmap);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            g.TranslateTransform(x,y);
+            g.RotateTransform(side*(14+9*MathF.Sin(9*t)));
+            g.ScaleTransform(size/50,size/50);
+            int alpha=(int)(255*fade*opacity);
+            using var outline=new Pen(Color.FromArgb(alpha,89,39,70),7){LineJoin=LineJoin.Round};
+            using var pink=new LinearGradientBrush(new Point(0,-46),new Point(0,49),
+                Color.FromArgb(alpha,255,157,181),Color.FromArgb(alpha,252,72,117));
+            using var shine=new SolidBrush(Color.FromArgb(alpha,255,251,236));
+            using var heart=new GraphicsPath();
+            heart.AddBezier(0,-24,-27,-65,-82,-19,0,44);
+            heart.AddBezier(0,44,82,-19,27,-65,0,-24);
+            g.FillPath(pink,heart);
+            g.DrawPath(outline,heart);
+            g.FillEllipse(shine,-31,-27,14,10);
+            using var gold=new SolidBrush(Color.FromArgb(alpha,255,214,87));
+            void Twinkle(float sx,float sy,float r){
+                if(r<3)return;
+                float n=.23f*r;
+                PointF[] star=[new(sx,sy-r),new(sx+n,sy-n),new(sx+.78f*r,sy),new(sx+n,sy+n),
+                    new(sx,sy+r),new(sx-n,sy+n),new(sx-.78f*r,sy),new(sx-n,sy-n)];
+                outline.Width=4;
+                g.DrawPolygon(outline,star);
+                g.FillPolygon(gold,star);
+            }
+            Twinkle(-side*(52+fly*18),-38,19*MathF.Sin(5*t));
+            Twinkle(side*57,27+fly*24,15*MathF.Sin(5*t-.57f));
+        }
+    }
+    // Draw into the same premultiplied buffer as the rig, including during model swaps.
+    unsafe void QuestionMarks(Motion drive,bool q){
+        float weight=drive.Question;
+        if(weight<.012f)return;
+        float age=drive.QuestionAge;
+        fixed(uint* bits=pixels){
+            using var bitmap=new Bitmap(W,H,W*4,PixelFormat.Format32bppPArgb,(nint)bits);
+            using var g=Graphics.FromImage(bitmap);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            void Mark(bool gold){
+                float t=age-(gold?0:.13f);
+                if(t<=0)return;
+                float pop=Math.Min(t/.19f,1);
+                pop=1-MathF.Pow(1-pop,3)+.14f*MathF.Sin(MathF.PI*pop);
+                float sign=gold?-1:1;
+                float wave=MathF.Sin(2*MathF.PI*t/1.58f);
+                float size=H*(gold?.202f:.164f)*(q?1:.82f)*pop*weight;
+                if(size<1)return;
+                var state=g.Save();
+                float px=W*(.5f+sign*((q?.342f:.278f)-.014f*wave));
+                float py=H*((q?.155f:.164f)+.016f*sign*MathF.Cos(7.95f*t)+.035f*(1-pop));
+                g.TranslateTransform(px,py);
+                g.RotateTransform(sign*21+7*wave);
+                g.ScaleTransform(size/100,size/100);
+                using var hook=new GraphicsPath();
+                hook.AddBezier(-22,-27,-18,-50,26,-46,22,-21);
+                hook.AddBezier(22,-21,20,-6,0,-7,0,10);
+                int a=(int)(255*weight);
+                void Stroke(Color color,float thick){
+                    using var pen=new Pen(Color.FromArgb(a,color),thick){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round};
+                    using var brush=new SolidBrush(pen.Color);
+                    g.DrawPath(pen,hook);
+                    g.FillEllipse(brush,-thick*.5f,37-thick*.5f,thick,thick);
+                }
+                Stroke(Color.FromArgb(67,40,58),26);
+                Stroke(gold?Color.FromArgb(255,190,79):Color.FromArgb(206,149,255),14);
+                g.Restore(state);
+            }
+            Mark(true);Mark(false);
+        }
     }
     public bool Hit(Point p)=>p.X>=0&&p.X<W&&p.Y>=0&&p.Y<H&&(pixels[p.Y*W+p.X]>>24)>20;
     public bool Pin(Point p)=>Vector2.Distance(new Vector2(p.X,p.Y),clip)<Math.Max(10,radius*.27f);

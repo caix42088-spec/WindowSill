@@ -3,10 +3,11 @@ namespace WindowSill;
 static partial class ChatCheck {
     sealed class BlockedCli:IChatCli {
         public int Attempts;
-        public bool Unknown;
+        public bool Unknown,Question;
         public Task<(string id,string reply)> Send(string id,string text,string[] files,bool stream,
                 Action<string> display,Action<string> status,CancellationToken ct){
             Attempts++;
+            if(Question)throw new ChatCli.InputNeeded();
             if(Unknown)throw new IOException();
             throw new ChatCli.WriterBusy();
         }
@@ -24,7 +25,8 @@ static partial class ChatCheck {
         var main=new Stub();
         var owner=new Stub{Busy=true};
         var cfg=new ChatOptions(Cli:true,CliId:id);
-        ChatWindow Open()=>new(_=>{},icon,main,cfg){Opacity=0,Location=new Point(-5000,-5000),
+        var actions=new List<Mood>();
+        ChatWindow Open()=>new(actions.Add,icon,main,cfg){Opacity=0,Location=new Point(-5000,-5000),
             CliFactory=()=>cli,RelayFactory=value=>value==id?owner:throw new InvalidDataException()};
         using var window=Open();window.Show();
         var editor=window.Controls.OfType<TextBox>().Single();
@@ -48,5 +50,7 @@ static partial class ChatCheck {
         cli.Unknown=true;owner.Offline=false;
         button.PerformClick();Until(()=>!resumed.Waiting);
         test(editor.Text=="保留草稿"&&owner.Sent==2&&main.Sent==0&&cli.Attempts==3,"transport failure never resends");
+        cli.Question=true;actions.Clear();button.PerformClick();Until(()=>!resumed.Waiting);
+        test(actions.SequenceEqual(new[]{Mood.Think,Mood.Question})&&editor.Text=="保留草稿"&&owner.Sent==2&&main.Sent==0,"CLI question keeps draft without answering");
     }
 }

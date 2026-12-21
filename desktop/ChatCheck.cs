@@ -36,6 +36,39 @@ static partial class ChatCheck {
             if(!ok)throw new InvalidDataException(name);
             Console.WriteLine("OK "+name);
         }
+        foreach(var t in new[]{"要听这一版吗？","哪一张? ♡","继续吗","**选哪套？**\n1. Q 版\n2. 半身版"})
+            Test(ChatWindow.ReplyMood(t)==Mood.Question,"recognize question");
+        foreach(var t in new[]{"完成啦","`x ? a : b`","> 是这个吗？\n是的。","https://example.org/?q=abc","```js\n// why?\n```"})
+            Test(ChatWindow.ReplyMood(t)==Mood.Done,"ignore non-question");
+        var askPage=JsonSerializer.SerializeToElement(new {turns=new[]{new{id="a",status="inProgress",
+            items=new[]{new{type="dynamicToolCall",tool="request_user_input",status="inProgress",id="prompt"}}}}});
+        Test(ChatBridge.Match(askPage,"a") is {Prompt:"prompt",Finished:false}&&ChatBridge.Match(askPage,"b")==null,"pending question belongs to this turn");
+        var key=Guid.NewGuid().ToString();
+        var route="ask:"+Fields.PrivateKey(key);
+        Test(ChatWindow.MatchesQuestion(route,new(),key)&&!ChatWindow.MatchesQuestion(route,new(External:true),key)&&
+            !ChatWindow.MatchesQuestion(route,new(),Guid.NewGuid().ToString())&&ChatWindow.MatchesQuestion(route,new(Cli:true,CliId:key),""),
+            "native question only for linked conversation");
+        var meta=new LogMeta();
+        long stamp=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        byte[] EventRow(string name)=>JsonSerializer.SerializeToUtf8Bytes(new{timestamp=DateTimeOffset.FromUnixTimeMilliseconds(stamp),
+            type="response_item",payload=new{type="function_call",name,arguments="request_user_input"}});
+        meta.Parse(EventRow("other"),0,stamp);
+        Test(meta.QuestionTime==0,"ignore quoted tool name in arguments");
+        meta.Parse(EventRow("request_user_input_async"),0,stamp);
+        Test(meta.QuestionTime==stamp,"detect request for user input");
+        var home=Path.Combine(Path.GetTempPath(),"WindowSill-ask-"+Guid.NewGuid().ToString("N"));
+        var folder=Directory.CreateDirectory(Path.Combine(home,"sessions"));
+        var file=Path.Combine(folder.FullName,"ask.jsonl");
+        try{
+            File.WriteAllText(file,JsonSerializer.Serialize(new{type="session_meta",payload=new{id=key}})+"\n");
+            var ledger=new NativeLedger(home);
+            var events=new List<string>();
+            void Poll()=>ledger.Poll(DateTimeOffset.FromUnixTimeMilliseconds(stamp),(tag,_)=>events.Add(tag),default,true);
+            Poll();
+            File.AppendAllText(file,System.Text.Encoding.UTF8.GetString(EventRow("request_user_input"))+"\n");
+            Poll();Poll();
+            Test(events.Count(e=>e==route)==1,"native prompt emitted once across polls");
+        }finally{File.Delete(file);folder.Delete();Directory.Delete(home);}
         var page=JsonSerializer.SerializeToElement(new {turns=new[]{
             new{id="qq",status="completed",items=new[]{new{type="agentMessage",phase="final_answer",text="other"}}},
             new{id="me",status="completed",items=new[]{new{type="agentMessage",phase="commentary",text="progress"},
@@ -66,7 +99,8 @@ static partial class ChatCheck {
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
         using var icon=Seed.IconForPet();
         var stub=new Stub();
-        using var window=new ChatWindow(_=>{},icon,stub);
+        var motions=new List<Mood>();
+        using var window=new ChatWindow(motions.Add,icon,stub);
         window.Opacity=0;
         window.Location=new Point(-5000,-5000);
         window.Show();
@@ -85,6 +119,7 @@ static partial class ChatCheck {
         window.Hide();
         Console.WriteLine("waiting while hidden");
         Until(()=>!window.Waiting);
+        Test(motions.Last()==Mood.Done,"normal answer completes");
         Console.WriteLine("reply done");
         window.Show();
         Test(stub.Ticket==null,"hidden reply received");
@@ -141,11 +176,12 @@ static partial class ChatCheck {
         stub.Offline=true;send.PerformClick();
         Until(()=>window.Connection=="offline"&&!window.Waiting&&send.Enabled);
         Test(queue.Controls.Count==2&&entry.Text.Length>0,"keep attachments on failure");
-        entry.Clear();stub.Offline=false;stub.Extra="\n"+link;send.PerformClick();
+        entry.Clear();stub.Offline=false;stub.Extra="\n你要哪一张？\n"+link;send.PerformClick();
         Until(()=>stub.Ticket!=null&&!entry.ReadOnly);
         Test(!window.HasDraft&&!queue.Visible&&stub.Sent==2&&stub.Last.Contains(png.Replace('\\','/'))&&
             stub.Last.Contains(doc.Replace('\\','/')),"file-only send and cleanup");
         Until(()=>!window.Waiting);
+        Test(motions.Last()==Mood.Question,"linked desktop question followed by an attachment");
         Test(window.Controls.OfType<Button>().Any(b=>b.Visible&&b.Text=="附件 2")&&
             window.Controls.OfType<ChatWindow.Feed>().Single().Transcript.EndsWith("〔chat-preview.png〕\n\n"),"reply attachments");
         window.Hide();

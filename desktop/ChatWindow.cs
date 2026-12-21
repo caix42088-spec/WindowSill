@@ -268,7 +268,7 @@ sealed partial class ChatWindow : Form {
         try{DesktopClient.SavePending(tickets);}catch(Exception){state.Text="等待记录仅本次有效";}
     }
     void StartWaiting(string status){
-        latest=null;misses=0;began=Environment.TickCount64;
+        activePrompt=null;latest=null;misses=0;began=Environment.TickCount64;
         Empty(false);
         showProgress=progress.Visible=true;PlaceControls();
         UpdateProgress(status,null);
@@ -327,6 +327,34 @@ sealed partial class ChatWindow : Form {
             Finish();
         });
     }
+    // Only evaluate complete, incoming prose. Partial deltas and quoted examples are not prompts.
+    internal static Mood ReplyMood(string text){
+        bool code=false;
+        using var lines=new StringReader(text);
+        while(lines.ReadLine() is string raw){
+            var line=raw.Trim();
+            if(line.StartsWith("```")||line.StartsWith("~~~")){code=!code;continue;}
+            if(code||line.StartsWith('>'))continue;
+            var clean=System.Text.RegularExpressions.Regex.Replace(line,
+                @"`[^`]*`|https?://\S+|!\[[^\]]*\]\([^)]*\)|\]\([^)]*\)"," ",
+                System.Text.RegularExpressions.RegexOptions.NonBacktracking);
+            clean=clean.TrimEnd(' ','*','_','~','♡','❤','✨','。','！','!','️');
+            if(clean.EndsWith('？')||clean.EndsWith('?')||clean.EndsWith('吗')||clean.EndsWith("行么")||clean.EndsWith("可以么")||clean.EndsWith("好么")
+               ||clean.Contains("？ ")||clean.Contains("? "))return Mood.Question;
+        }
+        return Mood.Done;
+    }
+    internal static bool MatchesQuestion(string signal,ChatOptions config,string thread){
+        if(config.External)return false;
+        string id=config.Cli?config.CliId:thread;
+        return Guid.TryParseExact(id,"D",out var guid)&&signal=="ask:"+Fields.PrivateKey(guid.ToString());
+    }
+    internal bool MatchesQuestion(string signal)=>!configError&&MatchesQuestion(signal,options,(api as ChatBridge)?.ThreadId??"");
+    internal static bool SavedQuestion(string signal){
+        try{return MatchesQuestion(signal,ChatOptions.Load(),new ChatBridge().ThreadId);}
+        catch(Exception){return false;}
+    }
+    string? activePrompt;
     void ReadReply(){
         if(reading||pending==null||recording!=null)return;
         reading=true;var id=pending;
@@ -336,6 +364,8 @@ sealed partial class ChatWindow : Form {
             if(pending!=id||posting||recording!=null)return;
             Connection=relay==null?"ready":"cli";state.Text=reply.Status;
             if(!reply.Finished){
+                if(reply.Prompt!=null&&activePrompt!=reply.Prompt)mood(Mood.Question);
+                activePrompt=reply.Prompt;
                 UpdateProgress(reply.Status,reply.Progress);
                 if(options.Stream&&reply.Partial!=null)ShowPartial(ChatFiles.DisplayText(reply.Partial));
                 bool missing=reply.Status.StartsWith("正在同步");
@@ -347,7 +377,7 @@ sealed partial class ChatWindow : Form {
                 poll.Start();return;
             }
             CompleteTicket(reply.Status);
-            if(reply.Text!=null){Incoming(reply.Text);mood(Mood.Done);}
+            if(reply.Text!=null){Incoming(reply.Text);mood(ReplyMood(reply.Text));}
         },()=>{
             reading=false;
             if(pending!=id||posting||recording!=null)return;

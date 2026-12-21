@@ -105,7 +105,7 @@ sealed partial class ChatWindow {
         mood(Mood.Think);
         var buffer=new StringBuilder();
         string error=options.Cli?"CLI 连接中断，请检查配置":"连接异常，请检查 API 设置";
-        string cliId="";bool busyWriter=false;
+        string cliId="";bool busyWriter=false,askUser=false;
         void Dispatch(Action action)=>BeginInvoke(()=>{if(!IsDisposed&&cancelApi?.Token==token&&!token.IsCancellationRequested)action();});
         void Finish(){
             posting=false;cancelApi?.Dispose();cancelApi=null;
@@ -133,7 +133,8 @@ sealed partial class ChatWindow {
                 },token);
             }catch(ChatCli.WriterBusy) when(options.Cli&&Guid.TryParseExact(options.CliId,"D",out _)){
                 busyWriter=true;error="对话被占用，尚未发送";throw;
-            }catch(InvalidDataException ex){error=ex.Message;throw;}
+            }catch(ChatCli.InputNeeded ex){error=ex.Message;askUser=true;throw;}
+            catch(InvalidDataException ex){error=ex.Message;throw;}
             catch(OperationCanceledException){error="已停止或超时";throw;}
             catch(System.Text.Json.JsonException){error=options.Cli?"CLI 协议异常":"返回格式异常，请检查 API 地址";throw;}
         },reply=>{
@@ -143,11 +144,12 @@ sealed partial class ChatWindow {
                 options=options with {CliId=cliId};CliTitle();
                 try{options.Save();}catch{state.Text="CLI 对话仅本次有效";}
             }
-            Finish();mood(Mood.Done);
+            Finish();mood(ReplyMood(reply));
         },()=>{
             if(preview>=0){log.Change(preview,ChatFiles.DisplayText(buffer.ToString())+"\n〔回复未完成〕");preview=-1;}
             else while(log.Count>outgoing)log.Remove(log.Count-1);
             entry.Text=text;entry.SelectionStart=entry.TextLength;Empty(log.Count==0);state.Text=error;Finish();
+            if(askUser&&!token.IsCancellationRequested)mood(Mood.Question);
             if(busyWriter&&!token.IsCancellationRequested){StartRelay(RelayFactory(options.CliId));SubmitDesktop(text,paths);}
         });
     }

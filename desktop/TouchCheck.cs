@@ -2,7 +2,23 @@ using System.Numerics;
 using System.Text.Json;
 namespace WindowSill;
 static class TouchCheck {
+    static void CheckStroke(){
+        foreach(int width in new[]{174,290,580,1220}){
+            var stroke=new PokeStroke();
+            bool Move(int x,int y,long elapsed=500)=>stroke.Move(new Point(x,y),width,elapsed);
+            void Check(bool ok,string why){if(!ok)throw new InvalidDataException($"stroke {width}: {why}");}
+            Check(!Move(0,0)&&!Move(1,2)&&!Move(0,0),"jitter");
+            Check(Move(12,0),"first stroke");
+            Check(!Move(15,0,20)&&!Move(90,0,210),"cooldown");
+            Check(!Move(90,0)&&!Move(91,1),"stop");
+            Check(Move(15,0)&&Move(15,80),"reverse and vertical");
+            Check(!Move(16,82)&&!Move(15,80),"hold");
+            stroke.Reset();
+            Check(!Move(-800,40)&&Move(-812,40),"re-entry");
+        }
+    }
     public static int Verify(){
+        CheckStroke();
         Directory.CreateDirectory("qa");
         using var stage=new Stage();
         stage.SetHardware(true);

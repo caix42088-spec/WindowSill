@@ -27,6 +27,8 @@ record Prefs {
     public double? DockY {get;set;}
     public bool BillMotion {get;set;}=true;
     public int BillVolume {get;set;}=55;
+    public int? PokeVolume {get;set;}
+    public bool SlidePoke {get;set;}=true;
     public SeatCorner GptCorner {get;set;}=SeatCorner.BottomRight;
     public bool Magnetic {get;set;}
     public int QuotaAlert {get;set;}=20;
@@ -37,6 +39,25 @@ record Prefs {
     public static Prefs Read(){try{return JsonSerializer.Deserialize<Prefs>(File.ReadAllText(FileName))??new();}catch{return new();}}
     public void Save(){
         try{Directory.CreateDirectory(Path.GetDirectoryName(FileName)!);File.WriteAllText(FileName+".part",JsonSerializer.Serialize(this));File.Move(FileName+".part",FileName,true);}catch(IOException){}
+    }
+}
+// Use screen coordinates so a moving host or a bobbing pet cannot stroke itself.
+sealed class PokeStroke {
+    Point? anchor;
+    Point previous;
+    bool repeating;
+    public void Reset(){anchor=null;repeating=false;}
+    public bool Move(Point screen,int width,long sincePoke){
+        if(anchor is not Point origin){anchor=previous=screen;return false;}
+        if(screen==previous)return false;
+        previous=screen;
+        if(sincePoke<220){anchor=screen;return false;}
+        int stride=repeating?Math.Clamp(width/10,18,58):Math.Clamp(width/55,4,10);
+        long dx=screen.X-origin.X,dy=screen.Y-origin.Y;
+        if(dx*dx+dy*dy<stride*stride)return false;
+        anchor=screen;
+        repeating=true;
+        return true;
     }
 }
 sealed class Pet:Overlay {
@@ -105,6 +126,7 @@ sealed class Pet:Overlay {
         prefs=test?new Prefs{SnapToGpt=fixture,Magnetic=fixture}:Prefs.Read();
         prefs.Zoom=Math.Clamp(prefs.Zoom,60,210);
         prefs.BillVolume=Math.Clamp(prefs.BillVolume,0,100);
+        prefs.PokeVolume=Math.Clamp(prefs.PokeVolume??prefs.BillVolume,0,100);
         if(!prefs.SnapToGpt||prefs.DockApp is not ("ChatGPT" or "Codex" or "OpenAI.ChatGPT" or "OpenAI.Codex"))prefs.DockApp="";
         if(!test)gpt.Restore(prefs.DockHandle,prefs.DockPid,prefs.DockApp);
         prefs.QuotaAlert=Math.Clamp(prefs.QuotaAlert,1,100);
@@ -126,6 +148,8 @@ sealed class Pet:Overlay {
         timer.Tick+=(_,_)=>Tick();
         MouseWheel+=(_,e)=>ResizeTo(prefs.Zoom+Math.Sign(e.Delta)*10);
         MouseDown+=Press;MouseUp+=Release;MouseMove+=Drag;
+        MouseLeave+=(_,_)=>stroke.Reset();
+        VisibleChanged+=(_,_)=>stroke.Reset();
         MouseCaptureChanged+=(_,_)=>{if(dragging&&!Capture){dragging=false;cardDirty=true;dockNext=0;}};
         AllowDrop=true;
         DragEnter+=(_,e)=>{if(e.Data?.GetData(DataFormats.FileDrop) is string[] a&&a.Length>0&&a[0].EndsWith(".wav",StringComparison.OrdinalIgnoreCase))e.Effect=DragDropEffects.Copy;};
@@ -239,9 +263,27 @@ sealed class Pet:Overlay {
         x=right-w;y=foot-h;
     }
     void ResizeTo(int percent){prefs.Zoom=Math.Clamp(percent,60,210);BoundsForModel();cardDirty=true;}
+    internal Point FaceCenter=>Point.Round(new PointF(stage.center.X,stage.center.Y));
+    readonly PokeStroke stroke=new();
+    protected override void WndProc(ref Message m){
+        const int WM_MOUSEMOVE=0x0200, MK_SHIFT=0x0004;
+        // The message carries Shift even when another app owns keyboard focus.
+        if(m.Msg==WM_MOUSEMOVE){
+            var point=new Point(unchecked((int)m.LParam));
+            if(m.WParam!=MK_SHIFT||(ModifierKeys&Keys.Alt)!=0||!prefs.SlidePoke||prefs.Pass||
+               dragging||menuVisible||locked||!Visible||pendingToggle||!stage.Hit(point)){
+                stroke.Reset();
+            }else if(stroke.Move(PointToScreen(point),stage.W,Environment.TickCount64-lastPoke)){
+                Act(Mood.Poke,point.X<stage.center.X?-1:1);
+                lastControl=now;
+            }
+        }
+        base.WndProc(ref m);
+    }
     void Press(object? sender,MouseEventArgs e){
+        stroke.Reset();
         if(e.Button==MouseButtons.Right){ShowMenu();return;}
-        if(e.Button==MouseButtons.Middle){Act(Mood.Poke);lastControl=now;return;}
+        if(e.Button==MouseButtons.Middle){Act(Mood.Poke,e.X<stage.center.X?-1:1);lastControl=now;return;}
         if(e.Button!=MouseButtons.Left)return;
         moved=false;
         dragging=true;Capture=true;down=Cursor.Position;basePoint=new Point(right,foot);
@@ -281,7 +323,7 @@ sealed class Pet:Overlay {
             case 0:OpenChat();break;
             case 1:SetCard(!cardWanted,Page.Compact,true);break;
             case 2:Toggle();break;
-            case 3:Act(Mood.Poke);break;
+            case 3:Act(Mood.Poke,e.X<stage.center.X?-1:1);break;
         }
     }
     async void Toggle(){
@@ -381,15 +423,24 @@ sealed class Pet:Overlay {
         if(!card.Visible)card.Show(this);
     }
     void Pin(bool on){pinned=on;autoStop=0;autoAt=now+140+random.Next(210);lastControl=now;cardDirty=true;}
-    void Act(Mood mode,float duration=0){
+    long lastPoke=-1000;
+    void Act(Mood mode,int pokeSide=1){
+        if(mode==Mood.Poke){
+            long stamp=Environment.TickCount64;
+            if(stamp-lastPoke<130)return;
+            lastPoke=stamp;
+            drive.BeginPoke(pokeSide);
+            if(!fixture&&!test&&Visible)chime.PlayPoke(prefs.PokeVolume.GetValueOrDefault());
+        }
+        if(action==Mood.Question&&now<until&&(mode==Mood.Done||mode==Mood.QQ||mode==Mood.Question))return;
         action=mode;
-        until=now+(duration>0?duration:mode switch{Mood.Focus or Mood.Think or Mood.Tired or Mood.Sleep=>8,Mood.Done or Mood.QQ=>1.85f,Mood.Poke=>1.75f,Mood.Wink=>1.25f,_=>3.1f});
+        until=now+(mode switch{Mood.Question=>Motion.QuestionLength,Mood.Focus or Mood.Think or Mood.Tired or Mood.Sleep=>8,Mood.Done or Mood.QQ=>1.85f,Mood.Poke=>Motion.PokeLength,Mood.Wink=>1.25f,_=>3.1f});
         if(mode!=Mood.Idle){if(!pinned)autoStop=0;autoAt=now+110+random.Next(190);}
     }
     public string Status(){
         return JsonSerializer.Serialize(new{
             skin=Core.UseCubism?"cubism":"sparrow",model=active.Name,visible=Visible,position=LiveRect.ToString(),render=stage.Backend,startup=test?null:LoginStartup.Enabled,
-            animation=drive.Active.ToString(),peek,pinned,night=prefs.Night,ready=!loadingPortrait&&!pendingToggle,
+            animation=drive.Active.ToString(),question=drive.Question,tilt=active.Get("ParamAngleZ"),peek,pinned,night=prefs.Night,ready=!loadingPortrait&&!pendingToggle,
             time=Math.Round(now,2),frames=frameNo,sv2=audio.State,wav=file?.Playing??false,
             svScore=audio.ScoreActive,svSignal=audio.HasAudio,svOpen=audio.Open,mouthOpen=active.Get("ParamMouthOpenY"),
             ledger=usage?.Ready==true,source="native",quota=usage?.Main?.Remaining,price=usage?.Money,card=card.Visible,low=IsLow,
@@ -398,7 +449,7 @@ sealed class Pet:Overlay {
             dockX=prefs.DockX,dockY=prefs.DockY,hostHandle=prefs.DockHandle,peekAmount=drive.Peek,
             hideWithGpt=prefs.HideWithGpt,waitingForHost,manualHide,host=prefs.DockApp,
             billMotion=prefs.BillMotion,billVolume=prefs.BillVolume,cardMoving,cardWanted,glance=drive.ReceiptActive,
-            sounds=chime.Played,soundError=chime.Error,
+            sounds=chime.Played,soundError=chime.Error,pokeVolume=prefs.PokeVolume,slidePoke=prefs.SlidePoke,pokeAge=drive.PokeAge,pokeSide=drive.PokeSide,
             chatOpen=chat?.Visible==true,chatWaiting=chat?.Waiting==true,chatConnection=chat?.Connection,chatDraft=chat?.HasDraft==true,
             chatVoice=chat?.ReplyPlaying==true,
             cardArea=card.Visible?card.LiveRect.ToString():null,dpi,mode=page.ToString(),
@@ -478,6 +529,9 @@ sealed class Pet:Overlay {
                     usage=item.usage;scanProblem=false;break;
                 case "unavailable":scanProblem=prefs.Follow;cardDirty=true;break;
                 case "qq":if(prefs.QQ&&now-lastControl>1.5f)Act(Mood.QQ);break;
+                case string signal when signal.StartsWith("ask:",StringComparison.Ordinal):
+                    if(prefs.Follow&&(chat?.MatchesQuestion(signal)??ChatWindow.SavedQuestion(signal)))Act(Mood.Question);
+                    break;
                 case "work":workTime=now;thinkTime=-200;break;
                 case "think":thinkTime=now;workTime=now;break;
                 case "done":workTime=thinkTime=-200;if(prefs.Follow&&now-lastControl>1.5f)Act(Mood.Done);break;
@@ -586,13 +640,20 @@ sealed class Pet:Overlay {
         if(prefs.DockX!=null)Add(window,"自由位置 · 拖动调整",null,true).Enabled=false;
         if(!attached&&prefs.SnapToGpt)Add(window,waitingForHost?"正在等 "+prefs.DockApp+" 重新打开":"等待可见的 GPT 窗口").Enabled=false;
         var acts=A("动作与表情").DropDownItems;
-        string[] labels=["回到待机","认真干活","歪头思考","完成啦","鼓脸瞪你","额度见底","收到消息","眨一只眼","吓一跳","脸红","眼泪汪汪","打瞌睡","笑眯眯","冒冷汗"];
+        string[] labels=["回到待机","认真干活","歪头思考","完成啦","戳一戳 · 鼓脸瞪你","额度见底","收到消息","眨一只眼","吓一跳","脸红","眼泪汪汪","打瞌睡","笑眯眯","冒冷汗","左右歪头 · 啊？"];
         for(int i=0;i<labels.Length;i++){var a=(Mood)i;Add(acts,labels[i],()=>Act(a),drive.Active==a);}
         var clothes=A("换衣服").DropDownItems;
         Add(clothes,"跟随时间   22:00 – 07:00",()=>prefs.Clothes=Outfit.Auto,prefs.Clothes==Outfit.Auto);
         Add(clothes,Core.UseCubism?"CLAY 舞台服":"晴日金羽",()=>prefs.Clothes=Outfit.Day,prefs.Clothes==Outfit.Day);
         Add(clothes,Core.UseCubism?"月牙睡衣":"星夜蓝羽",()=>prefs.Clothes=Outfit.Night,prefs.Clothes==Outfit.Night);
         var voice=A("声音与口型").DropDownItems;
+        var pop=Add(voice,"戳戳音效   "+(prefs.PokeVolume==0?"静音":prefs.PokeVolume+"%")).DropDownItems;
+        foreach(int level in new[]{0,25,55,80,100}){
+            Add(pop,level==0?"静音":level+"%",()=>{
+                prefs.PokeVolume=level;
+                chime.PlayPoke(level);
+            },prefs.PokeVolume==level);
+        }
         Add(voice,"跟随 Synthesizer V Studio 2",()=>audio.Enabled=prefs.Audio=!prefs.Audio,prefs.Audio);
         Add(voice,audio.State).Enabled=false;
         if(prefs.Audio&&!audio.ScoreActive)Add(voice,"重新连接 SV2 音频",audio.Reconnect);
@@ -607,6 +668,7 @@ sealed class Pet:Overlay {
         });
         if(file!=null||decoding!=null||chat?.ReplyPlaying==true)Add(voice,"停止播放",StopVoice);
         var react=A("自动互动").DropDownItems;
+        Add(react,"按住 Shift 滑动戳戳",()=>{prefs.SlidePoke=!prefs.SlidePoke;stroke.Reset();},prefs.SlidePoke);
         Add(react,"视线跟随鼠标",()=>prefs.AutoLook=!prefs.AutoLook,prefs.AutoLook);
         Add(react,"读取 Codex 用量与任务",()=>{prefs.Follow=!prefs.Follow;Listen();},prefs.Follow);
         Add(react,"读取本地 QQ 事件并挥手",()=>{prefs.QQ=!prefs.QQ;Listen();},prefs.QQ);

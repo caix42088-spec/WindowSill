@@ -126,7 +126,8 @@ static partial class ChatCheck {
         try{Task.Run(()=>service.Send(cfg,"测试",[],parts.Add,stop.Token)).GetAwaiter().GetResult();throw new Exception();}
         catch(OperationCanceledException){Test(true,"cancel in-flight request");}
         handler.Stall=false;handler.Data=sse;
-        using var apiWindow=new ChatWindow(_=>{},icon,fake,cfg with {VoiceReply=true},new ChatApi(client)){Opacity=0,Location=new(-5000,-5000)};
+        var reactions=new List<Mood>();
+        using var apiWindow=new ChatWindow(reactions.Add,icon,fake,cfg with {VoiceReply=true},new ChatApi(client)){Opacity=0,Location=new(-5000,-5000)};
         apiWindow.Show();Until(()=>apiWindow.Connection=="api");
         var input=apiWindow.Controls.OfType<TextBox>().Single();
         var go=apiWindow.Controls.OfType<Button>().Single(b=>b.Text=="发送");
@@ -134,10 +135,13 @@ static partial class ChatCheck {
         input.Text="第一条";go.PerformClick();Until(()=>!apiWindow.Waiting);
         Test(!handler.Payload.ToString().Contains("sv2-speech-tuning"),"never send local voice instructions to API");
         Test(fake.Sent==1&&feed.Count==2&&feed.Transcript=="第一条\n\n你好呀\n\n"&&!apiWindow.HasDraft,"API UI routes and finalizes a single bubble");
+        reactions.Clear();handler.Data=sse.Replace("你好","要哪").Replace("呀","套？");
+        input.Text="选模型";go.PerformClick();Until(()=>!apiWindow.Waiting);
+        Test(reactions.SequenceEqual(new[]{Mood.Think,Mood.Question}),"streamed question triggers once on completion");
         handler.Stall=true;input.Text="别发错";go.PerformClick();
         apiWindow.Controls.OfType<Button>().Single(b=>b.Text=="停止生成").PerformClick();
         Until(()=>!apiWindow.Waiting);
-        Test(input.Text=="别发错"&&feed.Count==2&&go.Enabled,"API UI stop keeps draft");
+        Test(input.Text=="别发错"&&feed.Count==4&&go.Enabled,"API UI stop keeps draft");
         feed.Add(false,"这是用来检查多行文字的回复，后面的句子会自动换行。\n这里应该是新的一行，表情也要保留。♡");
         Capture(apiWindow,"multiline");
         File.Delete(wav);File.Delete(opt);Directory.Delete(dir);

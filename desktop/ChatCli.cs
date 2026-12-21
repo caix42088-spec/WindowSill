@@ -10,6 +10,7 @@ interface IChatCli:IDisposable {
 }
 
 sealed class ChatCli:IChatCli {
+    internal sealed class InputNeeded:Exception {public InputNeeded():base("CLI 正在提问，请在终端继续"){} }
     internal sealed class WriterBusy:Exception {}
     // Only a rejected resume is safe to route elsewhere. A failed turn/start may already have delivered.
     internal static bool WriterConflict(string method,string? id,JsonElement message){
@@ -65,6 +66,7 @@ sealed class ChatCli:IChatCli {
             if(root.TryGetProperty("method",out _)&&root.TryGetProperty("id",out var requestId)){
                 // An unattended chat window must never grant approvals or answer tool questions.
                 await Write(new{id=requestId,error=new{code=-32601,message="Interactive request unavailable in chat"}},ct);
+                if(root.TextOf("method")=="item/tool/requestUserInput")throw new InputNeeded();
                 throw new InvalidDataException("CLI 需要交互确认，请在终端继续");
             }
             return root.Clone();

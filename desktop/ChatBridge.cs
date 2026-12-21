@@ -139,13 +139,20 @@ sealed class ChatBridge : IWindowChat {
             !Guid.TryParse(receipt.GetProperty("turnId").GetString(),out var turn))throw new IOException();
         return turn.ToString();
     }
-    public record Reply(bool Finished,string? Text,string Status,string? Progress=null,string? Partial=null);
+    public record Reply(bool Finished,string? Text,string Status,string? Progress=null,string? Partial=null,string? Prompt=null);
     internal static Reply? Match(JsonElement page,string wanted){
         foreach(var turn in page.GetProperty("turns").EnumerateArray()){
             if(turn.GetProperty("id").GetString()!=wanted)continue;
             var status=turn.GetProperty("status").GetString();
             if(status is "interrupted" or "failed" or "cancelled")return new(true,null,"这次回复中断了，请在 Codex 查看");
             if(status!="completed"){
+                foreach(var item in turn.GetProperty("items").EnumerateArray().Reverse()){
+                    if(item.TextOf("type") is not ("requestUserInput" or "userInputRequest" or "toolCall" or "dynamicToolCall" or "function_call"))continue;
+                    if(item.TextOf("type") is not ("requestUserInput" or "userInputRequest") &&
+                       (item.TextOf("tool")??item.TextOf("name"))!="request_user_input")continue;
+                    if(item.TextOf("status") is "inProgress" or "pending" or "waiting" or "waitingForUserInput")
+                        return new(false,null,"等待你在 Codex 回答","请在原对话中回答提问",Prompt:item.TextOf("id")??wanted);
+                }
                 foreach(var item in turn.GetProperty("items").EnumerateArray().Reverse()){
                     if(item.GetProperty("type").GetString()=="agentMessage"&&item.TryGetProperty("phase",out var tag)&&
                        item.TryGetProperty("text",out var update)&&!string.IsNullOrWhiteSpace(update.GetString()))

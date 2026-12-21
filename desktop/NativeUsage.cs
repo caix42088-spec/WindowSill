@@ -38,6 +38,25 @@ sealed class LogMeta {
     public long StateAt{get;set;}
     [JsonIgnore] public string Signal="";
     [JsonIgnore] public long SignalTime;
+    [JsonIgnore] public long QuestionTime;
+    // Stop at the tool name. Never parse the question body, choices or user response.
+    static bool IsQuestionTool(ReadOnlySpan<byte> line){
+        var reader=new Utf8JsonReader(line,false,default);
+        bool call=false;
+        while(reader.Read()){
+            if(reader.TokenType!=JsonTokenType.PropertyName||reader.CurrentDepth!=2)continue;
+            if(reader.ValueTextEquals("arguments"u8)||reader.ValueTextEquals("input"u8))break;
+            if(reader.ValueTextEquals("type"u8)){
+                if(!reader.Read()||reader.TokenType!=JsonTokenType.String)return false;
+                call=reader.ValueTextEquals("function_call"u8)||reader.ValueTextEquals("custom_tool_call"u8);
+                if(!call)return false;
+            }else if(call&&reader.ValueTextEquals("name"u8)){
+                return reader.Read()&&reader.TokenType==JsonTokenType.String&&
+                    reader.GetString() is "request_user_input" or "request_user_input_async" or "functions.request_user_input_async";
+            }
+        }
+        return false;
+    }
     [JsonIgnore] public bool Changed;
     public static Units ParseUnits(JsonElement obj){
         if(obj.ValueKind!=JsonValueKind.Object)return default;
@@ -144,7 +163,11 @@ sealed class LogMeta {
                     if(rd.TokenType!=JsonTokenType.PropertyName)continue;
                     if(rd.ValueTextEquals("payload"u8))break;
                     if(!rd.ValueTextEquals("timestamp"u8)||!rd.Read()||rd.TokenType!=JsonTokenType.String)continue;
-                    if(rd.TryGetDateTimeOffset(out var tm)&&tm.ToUnixTimeMilliseconds()>=recent)Activity(tag,tm.ToUnixTimeMilliseconds());
+                    if(rd.TryGetDateTimeOffset(out var tm)&&tm.ToUnixTimeMilliseconds()>=recent){
+                        var at=tm.ToUnixTimeMilliseconds();
+                        Activity(tag,at);
+                        if(tag=="work"&&head.IndexOf("request_user_input"u8)>=0&&IsQuestionTool(head))QuestionTime=at;
+                    }
                     break;
                 }
             }catch(JsonException){}

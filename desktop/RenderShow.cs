@@ -29,6 +29,45 @@ static class RenderShow {
             }
             Console.WriteLine("speech frames in "+elapsed.Elapsed);return 0;
         }
+        if(mode=="poke"){
+            Directory.CreateDirectory("qa/poke");
+            try{
+                foreach(var (rig,drive,stage,w,h) in new[]{(q,dq,sq,345,300),(bust,db,sb,436,400)}){
+                    stage.SetHardware(true);
+                    for(int frame=-24;frame<88;frame++){
+                        if(frame==9||frame==39)drive.BeginPoke(frame==9?-1:1);
+                        for(int i=0;i<2;i++)drive.Step(rig,1f/60,frame is >=9 and <79?Mood.Poke:Mood.Idle,0,0,false,false,autoBlink:false);
+                        if(frame<0)continue;
+                        stage.Paint(rig,drive,w,h);
+                        Core.Save(stage.pixels,w,h,$"qa/poke/{rig.Name}-{frame:D3}.png");
+                    }
+                    Console.WriteLine($"{rig.Name}: {stage.Backend}");
+                }
+                File.WriteAllBytes("qa/poke/pop.pcm",System.Runtime.InteropServices.MemoryMarshal.AsBytes(Chime.PokeSamples(55).AsSpan()).ToArray());
+            }finally{sq.Dispose();sb.Dispose();}
+            return 0;
+        }
+        if(mode=="question"){
+            Directory.CreateDirectory("qa/question");
+            sq.SetHardware(true);sb.SetHardware(true);
+            try{
+                foreach(var (rig,drive,stage,w,h) in new[]{(q,dq,sq,345,300),(bust,db,sb,436,400)}){
+                    float left=0,right=0;int swings=0;
+                    for(int frame=-20;frame<64;frame++){
+                        for(int i=0;i<3;i++)drive.Step(rig,1f/60,frame>=0&&frame<52?Mood.Question:Mood.Idle,0,0,false,false);
+                        if(frame<0)continue;
+                        float tilt=rig.Get("ParamAngleZ");
+                        if(tilt>10&&swings%2==0||tilt< -10&&swings%2==1)swings++;
+                        left=Math.Min(left,tilt);right=Math.Max(right,tilt);
+                        stage.Paint(rig,drive,w,h);
+                        Core.Save(stage.pixels,w,h,$"qa/question/{rig.Name}-{frame:D3}.png");
+                    }
+                    Console.WriteLine($"{rig.Name}: {left:F2} to {right:F2} deg, {swings} poses, {stage.Backend}");
+                    if(swings!=3||drive.Question>.01f)throw new InvalidDataException("Question motion");
+                }
+            }finally{sq.Dispose();sb.Dispose();}
+            return 0;
+        }
         var meta=new List<object>();
         bool sneak=mode=="sneak";
         var folder="qa/"+(sneak?"sneak":"sequence");

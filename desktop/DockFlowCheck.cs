@@ -46,6 +46,33 @@ static class DockFlowCheck {
                 if(t.ElapsedMilliseconds>4000)throw new InvalidDataException(name+" "+s.GetRawText());
             }
         }
+        void Stroke(string rig){
+            var seat=pet.LiveRect;
+            var face=pet.FaceCenter;
+            void Move(int x,int flags=4,int? y=null){
+                int xy=y.HasValue?pet.Width*x/100|((pet.Height*y.Value/100)<<16)
+                    :(face.X+pet.Width*(x-50)/100)|(face.Y<<16);
+                SendMessageW(pet.Handle,0x200,flags,xy);
+            }
+            Move(1,4,1);Move(8,4,1);
+            foreach(int keys in new[]{0,5,12}){Move(44,keys);Move(56,keys);}
+            Pump(65);
+            if(State().GetProperty("animation").GetString()=="Poke")throw new Exception("stroke false positive");
+            Move(43);Move(47);Pump(310);
+            var s=State();
+            if(s.GetProperty("animation").GetString()!="Poke"||s.GetProperty("pokeSide").GetInt32()!=-1)
+                throw new Exception($"{rig} first stroke at {face}, {s.GetProperty("animation")}, side {s.GetProperty("pokeSide")}");
+            Move(47);Move(48);Pump(50);
+            if(State().GetProperty("pokeAge").GetSingle()<.20f)throw new Exception("stationary retrigger");
+            // Pump may deliver WM_MOUSELEAVE since the real pointer stays outside the fixture.
+            face=pet.FaceCenter;
+            Move(44);Move(56);Pump(75);
+            s=State();
+            if(s.GetProperty("pokeSide").GetInt32()!=1||s.GetProperty("pokeAge").GetSingle()>.23f||seat!=pet.LiveRect)
+                throw new Exception(rig+" return stroke");
+            Move(44,0);
+            Console.WriteLine(rig+" slide poke OK");
+        }
         void DoubleTap(string rig,bool pinned,bool wasOpen){
             var wait=Stopwatch.StartNew();
             while((Control.ModifierKeys&(Keys.Control|Keys.Shift))!=0&&wait.ElapsedMilliseconds<3000)Pump(30);
@@ -92,6 +119,7 @@ static class DockFlowCheck {
                 if(pet.LiveRect!=seat||State().GetProperty("peekAmount").GetSingle()>.002)throw new Exception("return drift");
                 Expect("free position restored",true,true);
             }
+            Stroke("ShianQ");
             DoubleTap("ShianQ",false,false);
             pet.Command("bill-on");Expect("bill visible",true,true,bill:true,moving:false);
             DoubleTap("ShianQ",false,true);
@@ -99,6 +127,7 @@ static class DockFlowCheck {
             var loading=Stopwatch.StartNew();
             while(State().GetProperty("model").GetString()!="Shian"&&loading.ElapsedMilliseconds<5000)Pump(35);
             Pump(300);
+            Stroke("Shian");
             DoubleTap("Shian",false,true);
             pet.Command("mini");Pump(550);
             first.Hide();var paused=Expect("target hidden with bill",false,false,true);
