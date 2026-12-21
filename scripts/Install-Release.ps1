@@ -8,11 +8,27 @@ $url = "https://github.com/caix42088-spec/WindowSill/releases/download/v$version
 $zip = "WindowSill-$version-win-x64.zip"
 $work = Join-Path ([IO.Path]::GetTempPath()) ("WindowSill-download-" + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $work
-Invoke-WebRequest -UseBasicParsing -Uri "$url/SHA256SUMS.txt" -OutFile "$work\sums.txt"
-$checksums = @(Get-Content -LiteralPath "$work\sums.txt" | Where-Object { $_ -match ('^[a-fA-F0-9]{64}  '+[regex]::Escape($zip)+'$') })
-if ($checksums.Count -ne 1) { throw 'Release checksum missing or ambiguous.' }
-Invoke-WebRequest -UseBasicParsing -Uri "$url/$zip" -OutFile "$work\$zip"
-if ((Get-FileHash -LiteralPath "$work\$zip" -Algorithm SHA256).Hash -ne $checksums[0].Substring(0,64)) { throw 'Release checksum mismatch.' }
+# Pin the reviewed release. A transport failure can use the GitHub API mirror.
+# A digest mismatch always stops installation. Never send credentials to the download URL.
+$expected = 'ee7cb50bd90cb5fcd934a1935447c40f37047c174ea5c139de109ecd40c6e28c'
+$api = 'https://api.github.com/repos/caix42088-spec/WindowSill/releases/assets/913111901'
+$archive = Join-Path $work $zip
+$curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+$received = $false
+foreach ($uri in @("$url/$zip",$api)) {
+    try {
+        if (Test-Path -LiteralPath $curl) {
+            & $curl --disable --fail --silent --show-error --location --connect-timeout 8 --max-time 60 --proto '=https' --proto-redir '=https' --header 'Accept: application/octet-stream' --output $archive $uri
+            if ($LASTEXITCODE -ne 0) { throw 'Transport error.' }
+        } else {
+            Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -Headers @{Accept='application/octet-stream'} -Uri $uri -OutFile $archive
+        }
+        $received = $true
+        break
+    } catch { Write-Warning "Could not download from $uri" }
+}
+if (!$received) { throw 'GitHub download unavailable. See AGENTS.md for source installation.' }
+if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Release checksum mismatch.' }
 Expand-Archive -LiteralPath "$work\$zip" -DestinationPath "$work\release"
 # Use the local, reviewed installer. Reject a mismatch between checkout and release.
 $installer = Join-Path $PSScriptRoot '..\Install.ps1'
