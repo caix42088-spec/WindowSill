@@ -41,7 +41,7 @@
 
 ### 戳一戳
 
-**按住 Shift，把鼠标在桌宠身上来回滑动**，不用点击。滑动时每次触发至少间隔 220 毫秒，停住或松开 Shift 就不再触发。拖动桌宠、按住其他鼠标键或开启鼠标穿透时不会触发。右键 → 自动互动 → 按住 Shift 滑动戳戳 可单独关闭。
+**在桌宠外按住鼠标左键，约 0.15 秒后划过她**，碰到立绘就会戳一下。继续来回滑动可以连戳，最短间隔 220 毫秒。停住或松手就停。直接在她身上按下左键仍可点击或拖动。开启鼠标穿透时不会触发。右键 → 自动互动 → 按住左键路过戳戳 可单独关闭。
 
 也可以按鼠标中键或 **Shift + 左键** 戳桌宠。戳左边和右边会向不同方向躲，眯眼弹回来，旁边冒一颗小爱心。可以连续戳，间隔不足 130 毫秒的点击只响应一次。左键组合可在「按键映射与录音」里改。
 
@@ -73,15 +73,15 @@
 
 | 选一包下载 | 大小 | Ctrl + 左键 |
 | --- | ---: | --- |
-| **[双款 · Q 版 + 半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-Duo-v2.zip)** | 27.32 MiB | 在两套造型间切换 |
-| [只装 Q 版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-ShianQ-v2.zip) | 2.72 MiB | 切换 Q 版大小 |
-| [只装半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-Shian-v2.zip) | 24.61 MiB | 切换半身版大小 |
+| **[双款 · Q 版 + 半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Duo-v3.zip)** | 27.32 MiB | 在两套造型间切换 |
+| [只装 Q 版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-ShianQ-v3.zip) | 2.72 MiB | 切换 Q 版大小 |
+| [只装半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Shian-v3.zip) | 24.61 MiB | 切换半身版大小 |
 
-[模型包 SHA-256 校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/SHA256SUMS-models.txt)
+[模型包 SHA-256 校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/SHA256SUMS-models.txt)
 
 ### 第一次启动
 
-1. 下载并完整解压 [窗沿 v0.2.0 Windows x64](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-0.2.0-win-x64.zip) 和上面任意一包。保留两边的目录结构，单款包里的 `single` 文件夹也要保留。运行窗沿需要 [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。
+1. 下载并完整解压 [窗沿 v0.2.1 Windows x64](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-0.2.1-win-x64.zip) 和上面任意一包。保留两边的目录结构，单款包里的 `single` 文件夹也要保留。运行窗沿需要 [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。
 2. 从 [Live2D Cubism SDK for Native](https://www.live2d.com/en/sdk/download/native/) 按使用条件自行准备 Windows x64 的 `Live2DCubismCore.dll`。请只用可信且获准使用的文件。基础程序和模型包都不含这个 DLL。显示诗岸不需要 SV2 或声库。
 3. 核对下载包的 SHA-256，退出托盘里正在运行的窗沿。双击模型包中的 **`Start-Shian.cmd`**。若未检测到默认安装，请选 `WindowSill.exe`，再选上一步的 DLL。可以为这个 CMD 创建桌面快捷方式。
 4. **Ctrl + 左键** 切换造型或大小。直接双击 `WindowSill.exe` 或使用基础版默认自启动会显示小雀。想换包，从托盘退出后启动另一包里的 CMD。
@@ -89,15 +89,15 @@
 已分别下载两款时，可把另一个包的 `models` 下整份角色文件夹复制到当前包的 `models` 下，让 `ShianQ` 和 `Shian` 并列。保留原有启动器，遇到同名文件先检查，避免覆盖修改。
 
 <a id="upgrade"></a>
-### 从 v0.1.0 升级
+### 从 v0.1.0 或 v0.2.0 升级
 
-1. 在托盘退出旧版后，把 v0.2.0 基础程序完整解压到新目录，保留旧程序和配置。
+1. 在托盘退出旧版后，把 v0.2.1 基础程序完整解压到新目录，保留旧程序和配置。
 2. 已有模型的用户无需再次下载模型。进入原模型包目录，打开 PowerShell，执行 `.\Start-Shian.ps1 -Choose`，依次选择新版 `WindowSill.exe` 与可信的 `Live2DCubismCore.dll`。首次成功后，原来的模型启动器会记住新路径。
-3. 使用新下载的 v2 模型包时，双击新包里的 `Start-Shian.cmd`，将自己的快捷方式指向这个文件。它会独立保存路径。打开右键菜单，在「自动互动」里看到「按住 Shift 滑动戳戳」就说明新版已生效。
+3. 使用新下载的 v3 模型包时，双击新包里的 `Start-Shian.cmd`，将自己的快捷方式指向这个文件。它会独立保存路径。打开右键菜单，在「自动互动」里看到「按住左键路过戳戳」就说明新版已生效。
 
 ### 路径与检查
 
-v2 启动器会在 `%LOCALAPPDATA%\WindowSill\shian-model-paths-v2.json` 记录程序和 Core 的路径及文件摘要。移动文件后，可在模型包目录运行 `.\Start-Shian.ps1 -Choose` 重新指定。加 `-NoRemember` 可跳过本次写入。
+v3 启动器会在 `%LOCALAPPDATA%\WindowSill\shian-model-paths-v3.json` 记录程序和 Core 的路径及文件摘要。移动文件后，可在模型包目录运行 `.\Start-Shian.ps1 -Choose` 重新指定。加 `-NoRemember` 可跳过本次写入。
 
 在模型包目录打开 64 位 PowerShell，以下两条启动器命令分别用于检查和启动。先确认检查输出 `Checks passed`，再运行最后一行。
 

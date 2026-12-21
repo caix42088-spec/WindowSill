@@ -49,29 +49,35 @@ static class DockFlowCheck {
         void Stroke(string rig){
             var seat=pet.LiveRect;
             var face=pet.FaceCenter;
-            void Move(int x,int flags=4,int? y=null){
-                int xy=y.HasValue?pet.Width*x/100|((pet.Height*y.Value/100)<<16)
-                    :(face.X+pet.Width*(x-50)/100)|(face.Y<<16);
-                SendMessageW(pet.Handle,0x200,flags,xy);
-            }
-            Move(1,4,1);Move(8,4,1);
-            foreach(int keys in new[]{0,5,12}){Move(44,keys);Move(56,keys);}
+            Point At(int offset)=>pet.PointToScreen(new Point(face.X+pet.Width*offset/100,face.Y));
+            var outside=pet.PointToScreen(new Point(-12,face.Y));
+            var left=At(-5);
+            var start=Environment.TickCount64;
+            // A Shift-only mouse move and a brief left-button pass must be inert.
+            foreach(int x in new[]{face.X-12,face.X+12})SendMessageW(pet.Handle,0x200,4,x|(face.Y<<16));
+            pet.SampleStroke(outside,true,start);
+            pet.SampleStroke(left,true,start+35);
+            pet.SampleStroke(left,false,start+50);
             Pump(65);
             if(State().GetProperty("animation").GetString()=="Poke")throw new Exception("stroke false positive");
-            Move(43);Move(47);Pump(310);
+            pet.SampleStroke(outside,true,Environment.TickCount64);
+            Pump(180);
+            pet.SampleStroke(left,true,Environment.TickCount64);
+            Pump(290);
             var s=State();
             if(s.GetProperty("animation").GetString()!="Poke"||s.GetProperty("pokeSide").GetInt32()!=-1)
                 throw new Exception($"{rig} first stroke at {face}, {s.GetProperty("animation")}, side {s.GetProperty("pokeSide")}");
-            Move(47);Move(48);Pump(50);
+            pet.SampleStroke(left,true,Environment.TickCount64);
             if(State().GetProperty("pokeAge").GetSingle()<.20f)throw new Exception("stationary retrigger");
-            // Pump may deliver WM_MOUSELEAVE since the real pointer stays outside the fixture.
             face=pet.FaceCenter;
-            Move(44);Move(56);Pump(75);
+            pet.SampleStroke(outside,true,Environment.TickCount64);
+            pet.SampleStroke(At(6),true,Environment.TickCount64);
+            Pump(75);
             s=State();
             if(s.GetProperty("pokeSide").GetInt32()!=1||s.GetProperty("pokeAge").GetSingle()>.23f||seat!=pet.LiveRect)
                 throw new Exception(rig+" return stroke");
-            Move(44,0);
-            Console.WriteLine(rig+" slide poke OK");
+            pet.SampleStroke(At(6),false,Environment.TickCount64);
+            Console.WriteLine(rig+" left hold pass OK");
         }
         void DoubleTap(string rig,bool pinned,bool wasOpen){
             var wait=Stopwatch.StartNew();

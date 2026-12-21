@@ -8,7 +8,7 @@ param(
     [switch]$Launch
 )
 $ErrorActionPreference = 'Stop'
-$version = '0.2.0'
+$version = '0.2.1'
 if ($env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64' -or ![Environment]::Is64BitProcess) {
     throw 'Use x64 PowerShell on Windows x64.'
 }

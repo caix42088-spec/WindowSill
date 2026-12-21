@@ -1,17 +1,17 @@
 <p align="center">
-  <a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-ShianQ-v2.zip"><img src="docs/shian-q.gif" width="31%" alt="诗岸 Q 版挥手、鼓腮、探头，点击下载 Q 版模型"></a>
-  <a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-Shian-v2.zip"><img src="docs/shian-bust.gif" width="40%" alt="诗岸半身版歪头、眨眼、微笑，点击下载半身版模型"></a>
+  <a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-ShianQ-v3.zip"><img src="docs/shian-q.gif" width="31%" alt="诗岸 Q 版挥手、鼓腮、探头，点击下载 Q 版模型"></a>
+  <a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Shian-v3.zip"><img src="docs/shian-bust.gif" width="40%" alt="诗岸半身版歪头、眨眼、微笑，点击下载半身版模型"></a>
 </p>
 <p align="center">
   <strong>诗岸 CLAY · 窗沿实机渲染</strong><br>
-  <a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-ShianQ-v2.zip">Q 版</a>　·　<a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-Shian-v2.zip">半身版</a>　·　<a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-Duo-v2.zip">两套都要</a>
+  <a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-ShianQ-v3.zip">Q 版</a>　·　<a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Shian-v3.zip">半身版</a>　·　<a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Duo-v3.zip">两套都要</a>
 </p>
 
 # 窗沿 · WindowSill
 
 让诗岸住在你的 Windows 桌面上。点一下就能聊天，把 WAV 拖到她身上，她会跟着对口型。也可以让她趴在窗口边上，只露出一双眼睛。
 
-**Windows x64**　·　**.NET 8 桌面运行时**　·　**[下载 v0.2.0 Windows 包](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-0.2.0-win-x64.zip)**　·　[校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/SHA256SUMS.txt)　·　[配置指南](docs/setup.md)
+**Windows x64**　·　**.NET 8 桌面运行时**　·　**[下载 v0.2.1 Windows 包](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-0.2.1-win-x64.zip)**　·　[校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/SHA256SUMS.txt)　·　[配置指南](docs/setup.md)
 
 **想要上图里的诗岸？** 请下载基础程序和下方任意一个模型包，并自行准备获准使用的 Windows x64 版 Cubism Core。只装基础程序会看到小雀。也可以直接[交给自己的 Agent 安装](#agent-install)。
 
@@ -19,17 +19,17 @@
 
 | 选一包下载 | 大小 | Ctrl + 左键 |
 | --- | ---: | --- |
-| **[双款 · Q 版 + 半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-Duo-v2.zip)** | 27.32 MiB | 在两套造型间切换 |
-| [只装 Q 版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-ShianQ-v2.zip) | 2.72 MiB | 切换 Q 版大小 |
-| [只装半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-Shian-v2.zip) | 24.61 MiB | 切换半身版大小 |
+| **[双款 · Q 版 + 半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Duo-v3.zip)** | 27.32 MiB | 在两套造型间切换 |
+| [只装 Q 版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-ShianQ-v3.zip) | 2.72 MiB | 切换 Q 版大小 |
+| [只装半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Shian-v3.zip) | 24.61 MiB | 切换半身版大小 |
 
-[模型包 SHA-256 校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/SHA256SUMS-models.txt) · [详细安装与切换说明](docs/setup.md#models)
+[模型包 SHA-256 校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/SHA256SUMS-models.txt) · [详细安装与切换说明](docs/setup.md#models)
 
 1. 解压基础程序和模型包，分别放在两个固定文件夹。准备自己获准使用的 [Live2D Cubism Core](https://www.live2d.com/en/sdk/download/native/)（Windows x64），无需声库。
 2. 如果窗沿正在运行，先从托盘退出。在模型包里双击 **`Start-Shian.cmd`**。按提示选择 `WindowSill.exe` 和 `Live2DCubismCore.dll`，程序会记住路径。
 3. 以后用 **`Start-Shian.cmd`** 打开诗岸。直接打开 `WindowSill.exe` 默认显示内置小雀。
 
-**从 v0.1.0 升级**　旧模型可以继续使用。退出旧版，解压新版基础程序到新目录，在原模型包内运行 `.\Start-Shian.ps1 -Choose`，重新选择新版程序和 Core。[升级说明](docs/setup.md#upgrade)
+**从 v0.1.0 或 v0.2.0 升级**　旧模型可以继续使用。退出旧版，解压新版基础程序到新目录，在原模型包内运行 `.\Start-Shian.ps1 -Choose`，重新选择新版程序和 Core。[升级说明](docs/setup.md#upgrade)
 
 <a id="agent-install"></a>
 ## 交给自己的 Agent 安装
@@ -54,7 +54,7 @@
 
 ## 自己安装
 
-1. 解压 [Windows 包](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.0/WindowSill-0.2.0-win-x64.zip)，保留同目录所有文件。
+1. 解压 [Windows 包](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-0.2.1-win-x64.zip)，保留同目录所有文件。
 2. 双击 `WindowSill.exe`。若系统缺运行时，安装微软的 [.NET Desktop Runtime 8 · Windows x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。选「桌面运行时」。
 3. 想固定安装位置并创建快捷方式，可在解压目录打开 PowerShell，执行 `.\Install.ps1 -InstallDotNet -Shortcut -Launch`。已有运行时就不会调用 WinGet。
 
@@ -69,7 +69,7 @@
 
 <p align="center"><img src="docs/shian-poke.gif" width="410" alt="Q 版和半身版先后被戳到左脸和右脸，眯眼回弹，身旁冒出爱心"></p>
 
-**按住 Shift，在她身上来回滑动鼠标。** 不用点，诗岸会「啵」一声，眯眼躲开，再鼓着脸弹回来。右键 → 声音与口型 → 戳戳音效，可单独静音。
+**在桌宠外按住左键，稍等一下再划过她。** 诗岸会「啵」一声，眯眼躲开，再鼓着脸弹回来。直接按住她仍可拖动。右键 → 声音与口型 → 戳戳音效，可单独静音。
 
 想看她歪头冒问号？右键 → 动作与表情 → **左右歪头 · 啊？** 就能预览。聊天小窗识别到对方的问句时，也会触发这个动作。
 
@@ -83,7 +83,7 @@
 | 左键 / 右键 | 打开聊天 / 打开菜单 |
 | Ctrl ＋ 左键 | 切换大小，诗岸双款包切换造型 |
 | 中键 / Shift ＋ 左键 | 戳一下 |
-| 按住 Shift 移动鼠标 | 滑动戳戳，停住或松手就停止触发 |
+| 在桌宠外按住左键后划过 | 滑动戳戳，停住或松手就停止触发 |
 | 右键 → 绑定 GPT 窗口 | 拖到窗口里任意位置，跟随移动和缩放 |
 | 右键 → 趴在底边偷看 | 藏起来，只露出眼睛 |
 | 拖入 WAV | 播放并带动口型 |

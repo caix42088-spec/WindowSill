@@ -43,15 +43,28 @@ record Prefs {
 }
 // Use screen coordinates so a moving host or a bobbing pet cannot stroke itself.
 sealed class PokeStroke {
-    Point? anchor;
-    Point previous;
-    bool repeating;
-    public void Reset(){anchor=null;repeating=false;}
-    public bool Move(Point screen,int width,long sincePoke){
-        if(anchor is not Point origin){anchor=previous=screen;return false;}
-        if(screen==previous)return false;
+    Point anchor,previous;
+    long? pressedAt;
+    bool fromOutside,repeating;
+    public void Reset(){pressedAt=null;repeating=false;}
+    public bool Sample(Point screen,bool held,bool hit,int width,long stamp,long lastPoke){
+        if(!held){Reset();return false;}
+        if(pressedAt==null){
+            pressedAt=stamp;
+            fromOutside=!hit;
+            anchor=previous=screen;
+            return false;
+        }
+        if(!fromOutside)return false;
+        bool moved=screen!=previous;
         previous=screen;
-        if(sincePoke<220){anchor=screen;return false;}
+        if(!hit||stamp-pressedAt.Value<150||stamp-lastPoke<220){
+            anchor=screen;
+            if(!hit)repeating=false;
+            return false;
+        }
+        if(!moved)return false;
+        var origin=anchor;
         int stride=repeating?Math.Clamp(width/10,18,58):Math.Clamp(width/55,4,10);
         long dx=screen.X-origin.X,dy=screen.Y-origin.Y;
         if(dx*dx+dy*dy<stride*stride)return false;
@@ -148,7 +161,6 @@ sealed class Pet:Overlay {
         timer.Tick+=(_,_)=>Tick();
         MouseWheel+=(_,e)=>ResizeTo(prefs.Zoom+Math.Sign(e.Delta)*10);
         MouseDown+=Press;MouseUp+=Release;MouseMove+=Drag;
-        MouseLeave+=(_,_)=>stroke.Reset();
         VisibleChanged+=(_,_)=>stroke.Reset();
         MouseCaptureChanged+=(_,_)=>{if(dragging&&!Capture){dragging=false;cardDirty=true;dockNext=0;}};
         AllowDrop=true;
@@ -265,20 +277,28 @@ sealed class Pet:Overlay {
     void ResizeTo(int percent){prefs.Zoom=Math.Clamp(percent,60,210);BoundsForModel();cardDirty=true;}
     internal Point FaceCenter=>Point.Round(new PointF(stage.center.X,stage.center.Y));
     readonly PokeStroke stroke=new();
-    protected override void WndProc(ref Message m){
-        const int WM_MOUSEMOVE=0x0200, MK_SHIFT=0x0004;
-        // The message carries Shift even when another app owns keyboard focus.
-        if(m.Msg==WM_MOUSEMOVE){
-            var point=new Point(unchecked((int)m.LParam));
-            if(m.WParam!=MK_SHIFT||(ModifierKeys&Keys.Alt)!=0||!prefs.SlidePoke||prefs.Pass||
-               dragging||menuVisible||locked||!Visible||pendingToggle||!stage.Hit(point)){
-                stroke.Reset();
-            }else if(stroke.Move(PointToScreen(point),stage.W,Environment.TickCount64-lastPoke)){
-                Act(Mood.Poke,point.X<stage.center.X?-1:1);
-                lastControl=now;
-            }
+    // The window where the press began often owns mouse capture. Sample on our
+    // normal frame timer without stealing capture or installing a global hook.
+    [DllImport("user32.dll")]static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")]static extern nint WindowFromPoint(Point screen);
+    static bool PrimaryHeld(){
+        static bool Down(Keys key)=>GetAsyncKeyState((int)key)<0;
+        bool swapped=SystemInformation.MouseButtonsSwapped;
+        return Down(swapped?Keys.RButton:Keys.LButton)&&!Down(swapped?Keys.LButton:Keys.RButton)
+            &&!Down(Keys.MButton)&&!Down(Keys.XButton1)&&!Down(Keys.XButton2)
+            &&!Down(Keys.ControlKey)&&!Down(Keys.Menu)&&!Down(Keys.ShiftKey);
+    }
+    internal void SampleStroke(Point screen,bool held,long stamp){
+        if(!held||!prefs.SlidePoke||prefs.Pass||dragging||menuVisible||locked||!Visible||pendingToggle||frameNo==0){
+            stroke.Reset();
+            return;
         }
-        base.WndProc(ref m);
+        var point=PointToClient(screen);
+        bool hit=stage.Hit(point)&&(fixture||WindowFromPoint(screen)==Handle);
+        if(stroke.Sample(screen,held,hit,stage.W,stamp,lastPoke)){
+            Act(Mood.Poke,point.X<stage.center.X?-1:1);
+            lastControl=now;
+        }
     }
     void Press(object? sender,MouseEventArgs e){
         stroke.Reset();
@@ -558,10 +578,11 @@ sealed class Pet:Overlay {
     void Tick(){
         now=(float)clock.Elapsed.TotalSeconds;
         HandleEvents();
-        if(locked||manualHide){last=now;timer.Interval=250;return;}
+        if(locked||manualHide){stroke.Reset();last=now;timer.Interval=250;return;}
         RefreshDock();
         if(!Visible&&!restorePending){last=now;timer.Interval=220;return;}
         var cursor=Cursor.Position;
+        if(!test)SampleStroke(cursor,prefs.SlidePoke&&!prefs.Pass&&PrimaryHeld(),Environment.TickCount64);
         if(cursor!=lastMouse){hover=now;lastMouse=cursor;}
         audio.Update();
         timer.Interval=dragging?12:Math.Abs(drive.Peek-(peek?1f:0f))>.001f||cardMoving||transition.Pending||drive.ReceiptActive||now-returnAt<.25f||now-hover<1.8f||now<until||file!=null||chat?.ReplyPlaying==true||audio.Open>.01f||now-stageStart<1?16:31;
@@ -668,7 +689,7 @@ sealed class Pet:Overlay {
         });
         if(file!=null||decoding!=null||chat?.ReplyPlaying==true)Add(voice,"停止播放",StopVoice);
         var react=A("自动互动").DropDownItems;
-        Add(react,"按住 Shift 滑动戳戳",()=>{prefs.SlidePoke=!prefs.SlidePoke;stroke.Reset();},prefs.SlidePoke);
+        Add(react,"按住左键路过戳戳",()=>{prefs.SlidePoke=!prefs.SlidePoke;stroke.Reset();},prefs.SlidePoke);
         Add(react,"视线跟随鼠标",()=>prefs.AutoLook=!prefs.AutoLook,prefs.AutoLook);
         Add(react,"读取 Codex 用量与任务",()=>{prefs.Follow=!prefs.Follow;Listen();},prefs.Follow);
         Add(react,"读取本地 QQ 事件并挥手",()=>{prefs.QQ=!prefs.QQ;Listen();},prefs.QQ);
