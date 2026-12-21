@@ -45,7 +45,8 @@ sealed partial class ChatWindow : Form {
     PointF? seat;
     public bool Waiting=>pending!=null||posting||recording!=null;
     public string Connection {get;private set;}="opening";
-    public ChatWindow(Action<Mood> mood,Icon icon,IWindowChat? client=null,ChatOptions? initial=null,ChatApi? transport=null){
+    ModelPortrait? modelPortrait;
+    public ChatWindow(Action<Mood> mood,Icon icon,IWindowChat? client=null,ChatOptions? initial=null,ChatApi? transport=null,ModelPortrait? model=null){
         this.mood=mood;
         api=client??new ChatBridge();
         if(initial!=null)options=initial;
@@ -62,10 +63,13 @@ sealed partial class ChatWindow : Form {
         tooltips.SetToolTip(gear,"聊天设置 · 选择对话、API 和流式输出");
         tooltips.SetToolTip(mic,"录制语音 · 最长 60 秒");
         UpdateTips();
-        if(File.Exists("art/ChatHello.png"))hello.Image=Image.FromFile("art/ChatHello.png");else hello.Image=Seed.Preview(192);
+        if(model!=null)SetPortrait(model);
+        else {
+            hello.Image=Seed.Preview(192);
+            portrait.Image=icon.ToBitmap();
+        }
         close.Font=new Font("Segoe UI",16f);
         send.Font=bold;
-        using(var face=File.Exists("art/Window.ico")?new Icon("art/Window.ico",128,128):(Icon)icon.Clone())portrait.Image=face.ToBitmap();
         foreach(var b in new[]{send,close,forget,gear,mic}){
             b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(250,232,234);
         }
@@ -121,9 +125,21 @@ sealed partial class ChatWindow : Form {
         if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}
         base.OnFormClosing(e);
     }
+    internal void SetPortrait(ModelPortrait model){
+        if(modelPortrait==null){portrait.Image?.Dispose();hello.Image?.Dispose();}
+        modelPortrait=model;Icon=model.Icon;
+        portrait.Image=model.Face;hello.Image=model.Welcome;
+    }
+    internal void RefreshPortrait(Stage stage){
+        modelPortrait?.Update(stage,hello.Visible);
+        portrait.Invalidate();
+        if(hello.Visible)hello.Invalidate();
+    }
     protected override void Dispose(bool disposing){
         if(!disposing||IsDisposed){base.Dispose(disposing);return;}
-        output?.Dispose();output=null;poll.Dispose();recordClock.Dispose();recording?.Dispose();recording=null;cancelApi?.Cancel();hello.Image?.Dispose();
+        output?.Dispose();output=null;poll.Dispose();recordClock.Dispose();recording?.Dispose();recording=null;cancelApi?.Cancel();
+        if(modelPortrait!=null){portrait.Image=null;hello.Image=null;}
+        else hello.Image?.Dispose();
         tooltips.Dispose();fileMenu?.Dispose();
         var fonts=new[]{bold,small,title.Font,close.Font,gear.Font,Font};
         var avatar=portrait.Image;

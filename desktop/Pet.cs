@@ -118,11 +118,13 @@ sealed class Pet:Overlay {
     bool loadingPortrait;
     bool menuVisible;ContextMenuStrip? menu;
     ChatWindow? chat;
+    ModelPortrait? chatArt;
+    float nextChatFrame;
     void OpenChat(){
         if(!Visible)Recall();
         if(waitingForHost)return;
         DiscardCard();
-        if(chat==null||chat.IsDisposed)chat=new ChatWindow(m=>Act(m),Icon!){ReplyStarting=StopFile};
+        if(chat==null||chat.IsDisposed)chat=new ChatWindow(m=>Act(m),Icon!,model:chatArt){ReplyStarting=StopFile};
         chat.Follow(new Rectangle(x,y,w,h),area);
         if(!chat.Visible)chat.Show(this);
         chat.FocusInput();
@@ -149,7 +151,8 @@ sealed class Pet:Overlay {
         if(!prefs.Mini)portrait=new Core("models","Shian",2);
         movingMini=prefs.Mini;drive=new Motion(random.Next(),prefs.Night);
         audio=new SV2Tap(prefs.Audio&&!test);
-        Icon=File.Exists("art/Window.ico")?new Icon("art/Window.ico",32,32):Seed.IconForPet();
+        if(Core.UseCubism)chatArt=new ModelPortrait(active);
+        Icon=chatArt?.Icon??Seed.IconForPet();
         tray=new NotifyIcon{Icon=Icon,Visible=!test,Text=Text};
         tray.MouseClick+=(_,e)=>{if(e.Button==MouseButtons.Right)ShowMenu();else {if(!Visible)Recall();else Bubble();}};
         tray.DoubleClick+=(_,_)=>{Home();Recall();};
@@ -593,6 +596,13 @@ sealed class Pet:Overlay {
         float trans=Math.Clamp((now-stageStart)/.38f,0,1);
         if(pendingToggle&&trans>=.5f){
             movingMini=prefs.Mini=!movingMini;BoundsForModel();pendingToggle=false;cardDirty=true;
+            if(chatArt!=null){
+                var old=chatArt;
+                chatArt=new ModelPortrait(active);
+                Icon=tray.Icon=chatArt.Icon;
+                if(chat is {IsDisposed:false})chat.SetPortrait(chatArt);
+                old.Dispose();
+            }
         }
         float arriving=prefs.BillMotion?Math.Clamp((now-returnAt)/.184f,.04f,1):1;
         arriving=1-MathF.Pow(1-arriving,3);
@@ -616,6 +626,11 @@ sealed class Pet:Overlay {
         if(frameNo==0||drive.Peek is >.01f and <.99f)cardDirty=true;
         bool aa=stage.Hardware?w<1500:w<930;
         stage.Paint(active,drive,w,h,zoom,aa);
+        // Reuse the normal frame. A peeking model is deliberately clipped at the eyes.
+        if(chatArt!=null&&chat?.Visible==true&&now>=nextChatFrame&&drive.Peek<.01f&&trans>=1){
+            chat.RefreshPortrait(stage);
+            nextChatFrame=now+.08f;
+        }
         ShowBuffer(stage.pixels,w,h,new Point(x,visibleY),test?(byte)0:byteAlpha);
         if(restorePending){restorePending=false;if(!Visible)Show();}
         DrawCard();frameNo++;
@@ -743,6 +758,7 @@ sealed class Pet:Overlay {
         if(!test)prefs.Save();
         chat?.Dispose();
         tray.Visible=false;tray.Dispose();menu?.Dispose();card.Dispose();chime.Dispose();audio.Dispose();account.Dispose();StopVoice();stage.Dispose();q.Dispose();portrait?.Dispose();
+        chatArt?.Dispose();
         base.OnFormClosed(e);
     }
 }

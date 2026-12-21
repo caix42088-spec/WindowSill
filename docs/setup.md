@@ -73,15 +73,15 @@
 
 | 选一包下载 | 大小 | Ctrl + 左键 |
 | --- | ---: | --- |
-| **[双款 · Q 版 + 半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Duo-v3.zip)** | 27.32 MiB | 在两套造型间切换 |
-| [只装 Q 版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-ShianQ-v3.zip) | 2.72 MiB | 切换 Q 版大小 |
-| [只装半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Shian-v3.zip) | 24.61 MiB | 切换半身版大小 |
+| **[双款 · Q 版 + 半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.2/WindowSill-Duo-v4.zip)** | 27.32 MiB | 在两套造型间切换 |
+| [只装 Q 版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.2/WindowSill-ShianQ-v4.zip) | 2.72 MiB | 切换 Q 版大小 |
+| [只装半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.2/WindowSill-Shian-v4.zip) | 24.61 MiB | 切换半身版大小 |
 
-[模型包 SHA-256 校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/SHA256SUMS-models.txt)
+[模型包 SHA-256 校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.2/SHA256SUMS-models.txt)
 
 ### 第一次启动
 
-1. 下载并完整解压 [窗沿 v0.2.1 Windows x64](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-0.2.1-win-x64.zip) 和上面任意一包。保留两边的目录结构，单款包里的 `single` 文件夹也要保留。运行窗沿需要 [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。
+1. 下载并完整解压 [窗沿 v0.2.2 Windows x64](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.2/WindowSill-0.2.2-win-x64.zip) 和上面任意一包。保留两边的目录结构，单款包里的 `single` 文件夹也要保留。运行窗沿需要 [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。
 2. 打开 [Live2D 中文官方下载页](https://www.live2d.com/zh-CHS/sdk/download/native/)（[英文页面](https://www.live2d.com/en/sdk/download/native/)），自行阅读并同意条款，按页面要求操作。基础程序和模型包都不含 Core。显示诗岸不需要 SV2 或声库。
    - **交给本机 Agent**　确认已完成官网要求后，授权 Agent [下载并提取 Core](../AGENTS.md#安装诗岸)。若已有官方 ZIP，右键「复制为路径」交给 Agent 即可。无需上传 SDK 或重新配置聊天。
    - **自己装**　在 **Cubism SDK for Native** 下点 **下载最新版**，解压到固定目录。进入 SDK 版本文件夹，依次打开 `Core → dll → windows → x86_64`，找到 `Live2DCubismCore.dll`。跳过 `x86` 文件夹和 `.lib` 文件。[官方文件清单](https://github.com/Live2D/CubismNativeSamples/blob/develop/Core/RedistributableFiles.txt)
@@ -91,11 +91,11 @@
 已分别下载两款时，可把另一个包的 `models` 下整份角色文件夹复制到当前包的 `models` 下，让 `ShianQ` 和 `Shian` 并列。保留原有启动器，遇到同名文件先检查，避免覆盖修改。
 
 <a id="upgrade"></a>
-### 从 v0.1.0 或 v0.2.0 升级
+### 从 v0.2.1 及更早版本升级
 
-1. 在托盘退出旧版后，把 v0.2.1 基础程序完整解压到新目录，保留旧程序和配置。
+1. 在托盘退出旧版后，把 v0.2.2 基础程序完整解压到新目录，保留旧程序和配置。
 2. 已有模型的用户无需再次下载模型。进入原模型包目录，打开 PowerShell，执行 `.\Start-Shian.ps1 -Choose`，依次选择新版 `WindowSill.exe` 与可信的 `Live2DCubismCore.dll`。首次成功后，原来的模型启动器会记住新路径。
-3. 使用新下载的 v3 模型包时，双击新包里的 `Start-Shian.cmd`，将自己的快捷方式指向这个文件。它会独立保存路径。打开右键菜单，在「自动互动」里看到「按住左键路过戳戳」就说明新版已生效。
+3. 使用新下载的 v4 模型包时，双击新包里的 `Start-Shian.cmd`，将自己的快捷方式指向这个文件。它会独立保存路径。打开小窗，确认头像和欢迎图与当前造型一致。双款包按 Ctrl + 左键换装后，头像也会更新。若仍显示旧头像，检查启动器选择的程序路径。
 
 ### Agent 如何获取 Core
 
@@ -105,7 +105,7 @@
 
 ### 路径与检查
 
-v3 启动器会在 `%LOCALAPPDATA%\WindowSill\shian-model-paths-v3.json` 记录程序和 Core 的路径及文件摘要。移动文件后，可在模型包目录运行 `.\Start-Shian.ps1 -Choose` 重新指定。加 `-NoRemember` 可跳过本次写入。
+v4 启动器会在 `%LOCALAPPDATA%\WindowSill\shian-model-paths-v4.json` 记录程序和 Core 的路径及文件摘要。移动文件后，可在模型包目录运行 `.\Start-Shian.ps1 -Choose` 重新指定。加 `-NoRemember` 可跳过本次写入。
 
 在模型包目录打开 64 位 PowerShell，以下两条启动器命令分别用于检查和启动。先确认检查输出 `Checks passed`，再运行最后一行。
 

@@ -8,7 +8,7 @@ param(
     [switch]$Launch
 )
 $ErrorActionPreference = 'Stop'
-$version = '0.2.1'
+$version = '0.2.2'
 if ($env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64' -or ![Environment]::Is64BitProcess) {
     throw 'Use x64 PowerShell on Windows x64.'
 }
@@ -49,7 +49,7 @@ if ($build) {
     } finally { Pop-Location }
 }
 $app = @('WindowSill.exe','WindowSill.dll','WindowSill.deps.json','WindowSill.runtimeconfig.json')
-$docs = @('LICENSE','README.md','desktop\ShianLipSync.lua','docs\setup.md','docs\sparrow.png','docs\night.png','docs\audition.png','scripts\Run-WithModels.ps1','AGENTS.md','Install.ps1')
+$docs = @('LICENSE','README.md','desktop\ShianLipSync.lua','docs\setup.md','docs\sparrow.png','docs\night.png','docs\audition.png','scripts\Run-WithModels.ps1','scripts\Get-CubismCore.ps1','AGENTS.md','Install.ps1')
 $files = @{}
 foreach ($item in ($app + $docs)) {
     $origin = if ($app -contains $item) { $compiled } else { $PackageDirectory }

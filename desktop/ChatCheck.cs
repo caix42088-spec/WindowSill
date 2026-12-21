@@ -29,6 +29,42 @@ static partial class ChatCheck {
         var sw=System.Diagnostics.Stopwatch.StartNew();
         while(!ok()){if(sw.ElapsedMilliseconds>6000)throw new TimeoutException();Application.DoEvents();Thread.Sleep(5);}
     }
+    internal static int CheckPortrait(){
+        if(!Core.UseCubism)throw new InvalidOperationException("Select a model pack for portrait-test.");
+        using var q=new Core("models","ShianQ");
+        using var bust=new Core("models","Shian",2);
+        using var first=new ModelPortrait(q);
+        using var second=new ModelPortrait(bust);
+        using var window=new ChatWindow(_=>{},first.Icon,new Stub(),model:first){Opacity=0,Location=new(-5000,-5000)};
+        using var stage=new Stage();
+        window.Show();
+        void Verify(Core model,ModelPortrait art){
+            var boxes=window.Controls.OfType<PictureBox>().ToArray();
+            if(!boxes.Any(b=>b.Image==art.Face)||!boxes.Any(b=>b.Image==art.Welcome))
+                throw new InvalidDataException("Chat artwork does not match active model");
+            var drive=new Motion();
+            void Frame(Mood mood){
+                for(int i=0;i<14;i++)drive.Step(model,.025f,mood,.2f,0,false,false);
+                stage.Paint(model,drive,340,312);
+                window.RefreshPortrait(stage);
+            }
+            Frame(Mood.Idle);
+            Capture(window,model.Name);
+            using var before=new Bitmap(art.Face);
+            Frame(Mood.Glad);
+            int changed=0;
+            for(int y=0;y<before.Height;y++)for(int x=0;x<before.Width;x++)
+                if(before.GetPixel(x,y)!=art.Face.GetPixel(x,y))changed++;
+            if(changed<100)throw new InvalidDataException("Portrait did not animate");
+            Console.WriteLine($"OK {model.Name} live avatar: {changed} pixels changed");
+        }
+        Verify(q,first);
+        window.SetPortrait(second);
+        Verify(bust,second);
+        window.SetPortrait(first);
+        if(window.Icon!=first.Icon)throw new InvalidDataException("Icon did not switch back");
+        return 0;
+    }
     public static int Run(string[] args){
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         Control.CheckForIllegalCrossThreadCalls=true;

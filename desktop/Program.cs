@@ -32,6 +32,7 @@ static class Program{
             }
             if(args.Length!=0&&args[0]=="probe")return Probe(args.Skip(1).ToArray());
             ApplicationConfiguration.Initialize();
+            if(args.Length==1&&args[0]=="portrait-test")return ChatCheck.CheckPortrait();
             if(args.Length>0&&args[0]=="chat-test")return ChatCheck.Run(args);
             if(args.Length>0&&args[0]=="peek-test")return PeekCheck.Run();
             if(args.Length>0&&args[0]=="dock-test")return GptWindow.Check();
