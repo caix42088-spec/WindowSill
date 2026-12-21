@@ -37,20 +37,39 @@
 <a id="models"></a>
 ## 可选的诗岸模型
 
-这是为窗沿原版模型保留的专用接口。普通 VTube Studio 模型通常缺少对应参数、网格标识和 `desktop.json`。若没有配套模型，请继续使用小雀。项目不提供立绘、模型、声库或 DLL 的再分发下载。
+| 选一包下载 | 大小 | Ctrl + 左键 |
+| --- | ---: | --- |
+| **[双款 · Q 版 + 半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/WindowSill-Duo-v1.zip)** | 27.32 MiB | 在两套造型间切换 |
+| [只装 Q 版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/WindowSill-ShianQ-v1.zip) | 2.72 MiB | 切换 Q 版大小 |
+| [只装半身版](https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/WindowSill-Shian-v1.zip) | 24.61 MiB | 切换半身版大小 |
 
-自行按 [Live2D Cubism SDK for Native](https://www.live2d.com/en/sdk/download/native/) 的使用条件准备可信的 Windows x64 Core。模型根目录应同时包含 `ShianQ` 和 `Shian`。每个子目录放 `desktop.json`、同名 `.model3.json`、清单引用的 `.moc3` 和全部纹理。模型、原生 DLL 和客户端都是独立组件。
+[模型包 SHA-256 校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/SHA256SUMS-models.txt)
 
-从托盘退出窗沿。在安装目录的 PowerShell 中选择两个实际路径，先执行检查。
+### 第一次启动
+
+1. 下载并完整解压 [窗沿 v0.1.0 Windows x64](https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/WindowSill-0.1.0-win-x64.zip) 和上面任意一包。保留两边的目录结构，单款包里的 `single` 文件夹也要保留。运行窗沿需要 [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。
+2. 从 [Live2D Cubism SDK for Native](https://www.live2d.com/en/sdk/download/native/) 按使用条件自行准备 Windows x64 的 `Live2DCubismCore.dll`。请只用可信且获准使用的文件。基础程序和模型包都不含这个 DLL。显示诗岸不需要 SV2 或声库。
+3. 核对下载包的 SHA-256，退出托盘里正在运行的窗沿。双击模型包中的 **`Start-Shian.cmd`**。若未检测到默认安装，请选 `WindowSill.exe`，再选上一步的 DLL。可以为这个 CMD 创建桌面快捷方式。
+4. **Ctrl + 左键** 切换造型或大小。直接双击 `WindowSill.exe` 或使用基础版默认自启动会显示小雀。想换包，从托盘退出后启动另一包里的 CMD。
+
+已分别下载两款时，可把另一个包的 `models` 下整份角色文件夹复制到当前包的 `models` 下，让 `ShianQ` 和 `Shian` 并列。保留原有启动器，遇到同名文件先检查，避免覆盖修改。
+
+### 路径与检查
+
+启动器会在 `%LOCALAPPDATA%\WindowSill\shian-model-paths-v1.json` 记录程序和 Core 的路径及文件摘要。移动文件后，可在模型包目录运行 `.\Start-Shian.ps1 -Choose` 重新指定。加 `-NoRemember` 可跳过本次写入。
+
+在模型包目录打开 64 位 PowerShell，以下两条启动器命令分别用于检查和启动。先确认检查输出 `Checks passed`，再运行最后一行。
 
 ```powershell
-$models = Read-Host 'Models directory'
+$exe = Read-Host 'Full path to WindowSill.exe'
 $core = Read-Host 'Full path to Live2DCubismCore.dll'
-.\scripts\Run-WithModels.ps1 -Models $models -Core $core -CheckOnly
-.\scripts\Run-WithModels.ps1 -Models $models -Core $core
+.\Start-Shian.ps1 -Exe $exe -Core $core -CheckOnly
+.\Start-Shian.ps1 -Exe $exe -Core $core
 ```
 
-参数只传给本次启动的进程，直接双击程序或使用默认自启动仍为小雀。不要运行来源不明的原生库或加载不可信模型。
+- 若浏览器下载的启动脚本被拦截，先核对校验值并审阅脚本。确认可信、符合本机策略后，可在该文件的属性中单独解除锁定。不要关闭系统保护。
+- 旧版 `scripts\Run-WithModels.ps1` 要求 `models` 同时包含两款。单款请用包内启动器。普通 VTube Studio 模型通常缺少窗沿需要的参数、网格标识和 `desktop.json`。
+- 这些是非官方同人模型。半身底图使用生成式工具辅助制作，Q 版参考已有形象重新分层、绘制并绑定。模型与纹理不适用代码许可，使用范围见各包的 `README-zh.txt`。
 
 ## 安装脚本无法加载
 
