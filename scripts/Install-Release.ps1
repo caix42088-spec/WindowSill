@@ -3,15 +3,15 @@
 param([string]$Destination,[switch]$InstallDotNet,[switch]$Shortcut,[switch]$Launch)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$version = '0.2.0'
+$version = '0.2.1'
 $url = "https://github.com/caix42088-spec/WindowSill/releases/download/v$version"
 $zip = "WindowSill-$version-win-x64.zip"
 $work = Join-Path ([IO.Path]::GetTempPath()) ("WindowSill-download-" + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $work
 # Pin the reviewed release. A transport failure can use the GitHub API mirror.
 # A digest mismatch always stops installation. Never send credentials to the download URL.
-$expected = 'c957a884fee394fd06a97a449077fcd2307bc46924c2cb9c2f297688e60d506a'
-$api = 'https://api.github.com/repos/caix42088-spec/WindowSill/releases/assets/913643054'
+$expected = '23df99be86063f3c82931887080be15ae2a5da7f35b64550e4f838ad13445163'
+$api = 'https://api.github.com/repos/caix42088-spec/WindowSill/releases/assets/914314505'
 $archive = Join-Path $work $zip
 $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
 $received = $false
