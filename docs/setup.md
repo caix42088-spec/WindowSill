@@ -19,6 +19,26 @@
 - API 模式会将原始提示词作为 system 消息发送，并带上本次 API 聊天最近最多 10 轮、合计不超过 32,000 字符的文字。仅本次选中的附件会随请求上传。支持 PNG、JPEG、WebP、GIF、WAV 和 MP3，合计最多 16 MiB，具体取决于服务商和模型。可能产生费用。
 - 桌面模式会将本机附件路径提供给对应对话。CLI 会将支持的图片和音频作为输入，其他文件以路径提供。模型可能读取和处理附件。只选择允许交给该服务的资料。
 
+<a id="agent"></a>
+## 让自己的 Agent 做适配
+
+本项目邀请用户用自己的 Agent 完成适配，Claude Code（CC）除外。先确认目标是新开一段聊天，还是继续已有会话。只需文字对话且已有兼容接口时，可以不改代码。
+
+| 已有接口 | 从哪里开始 | 验证重点 |
+| --- | --- | --- |
+| Chat Completions | 小窗齿轮 → 自定义 API。填服务地址、模型 ID 和需要的提示词。实现见 [ChatApi.cs](https://github.com/caix42088-spec/WindowSill/blob/main/desktop/ChatApi.cs)。 | 先关闭流式验证完整回复，再测试增量输出。确认服务支持所选附件格式。 |
+| 本机命令行 | 参考 [ChatCli.cs](https://github.com/caix42088-spec/WindowSill/blob/main/desktop/ChatCli.cs) 的 `IChatCli`，从 [ChatExtras.cs](https://github.com/caix42088-spec/WindowSill/blob/main/desktop/ChatExtras.cs) 看流式显示、取消与错误处理。 | 使用该 Agent 自己支持的协议，确认会话 ID、增量与完整文本的区别。敏感内容不要放在命令行参数中。 |
+| 桌面客户端 | 参考 [ChatBridge.cs](https://github.com/caix42088-spec/WindowSill/blob/main/desktop/ChatBridge.cs) 的 `IWindowChat`。使用客户端公开的本机接口。 | 核对目标会话，处理未完成回复。发送结果不明确时先查状态，避免重复提交。 |
+
+新增连接方式时，保留现有三种入口，在 [ChatSettings.cs](https://github.com/caix42088-spec/WindowSill/blob/main/desktop/ChatSettings.cs) 添加独立选项。先在独立分支用模拟消息测试收发、取消、断线和切换。验证能切回原连接，再向用户说明哪些功能仍未接通。不要自动提交用户配置或密钥。
+
+### 语音输入选原音频还是转写
+
+1. 优先选能听录音的模型，例如 [GPT‑6.3 Astra](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra) 或支持[音频输入的 Gemini](https://ai.google.dev/gemini-api/docs/audio)。模型能听音频，仍需客户端和服务接口支持所用的音频格式。能显示波形或播放 WAV 只说明本机可以试听。
+2. 如果整条路径支持音频，把用户这次选中的录音交给目标模型。若只收到文件路径，确认目标 Agent 能在同一台机器上读取并处理它。远端服务通常无法访问本机路径。
+3. 若只支持文字，建议适配时加入本地 ASR。显示可编辑的转写，用户确认后只发送文字。转写失败或为空时保留草稿，允许重试或改打字。使用云端 ASR 前，先说明服务商、上传内容和费用并征得同意。
+4. 使用一段不含隐私的短录音验证内容理解，向用户说明实际走的是原音频、ASR 或尚未接通。ASR 用于听懂用户说的话，诗岸语音回复需要另外配置合成环境。
+
 ## 语音和媒体
 
 按 `Ctrl + R` 开始录音，最长 60 秒。**要先听再发，请先右键桌宠 → 按键映射与录音，勾选「录完先预览，再点发送」**。关闭时完成录音会直接发送。`Ctrl + P` 试听或停止，`Esc` 取消，`Ctrl + O` 添加附件。没有声音时，检查「试听输出」和 Windows 音量混合器。

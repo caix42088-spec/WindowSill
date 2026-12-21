@@ -1,6 +1,15 @@
+<p align="center">
+  <a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/WindowSill-ShianQ-v1.zip"><img src="docs/shian-q.gif" width="31%" alt="诗岸 Q 版挥手、鼓腮、探头，点击下载 Q 版模型"></a>
+  <a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/WindowSill-Shian-v1.zip"><img src="docs/shian-bust.gif" width="40%" alt="诗岸半身版歪头、眨眼、微笑，点击下载半身版模型"></a>
+</p>
+<p align="center">
+  <strong>诗岸 CLAY · 窗沿实机渲染</strong><br>
+  <a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/WindowSill-ShianQ-v1.zip">Q 版</a>　·　<a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/WindowSill-Shian-v1.zip">半身版</a>　·　<a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/WindowSill-Duo-v1.zip">两套都要</a>
+</p>
+
 # 窗沿 · WindowSill
 
-一只会趴在屏幕边上偷看的 Windows 桌宠。拖到喜欢的位置，点一下就能聊天。做歌时，把 WAV 拖到它身上，它会跟着开口。
+让诗岸住在你的 Windows 桌面上。点一下就能聊天，把 WAV 拖到她身上，她会跟着对口型。也可以让她趴在窗口边上，只露出一双眼睛。
 
 **Windows x64**　·　**.NET 8 桌面运行时**　·　**[下载 Windows 包](https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/WindowSill-0.1.0-win-x64.zip)**　·　[校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.1.0/SHA256SUMS.txt)　·　[配置指南](docs/setup.md)
 
@@ -20,15 +29,25 @@
 2. 如果窗沿正在运行，先从托盘退出。在模型包里双击 **`Start-Shian.cmd`**。按提示选择 `WindowSill.exe` 和 `Live2DCubismCore.dll`，程序会记住路径。
 3. 以后用 **`Start-Shian.cmd`** 打开诗岸。直接打开 `WindowSill.exe` 默认显示内置小雀。
 
-## 交给 Agent 安装
+## 交给自己的 Agent 安装
 
-把下面这句话发给能操作你电脑的 Agent。可将「双款」换成「Q 版」或「半身版」。
+把下面这段发给能操作你电脑的 Agent。把「双款」换成「Q 版」或「半身版」就能只装一套。**本项目的安装和适配邀请不包括 Claude Code（CC）。**
 
-> 请按 https://github.com/caix42088-spec/WindowSill 的 AGENTS.md 在我的 Windows 电脑上安装窗沿和诗岸双款模型，核对校验值，创建诗岸桌面快捷方式并验证启动。需要我提供 Cubism Core 时提醒我。聊天账号由我自己配置。
+> 请按 https://github.com/caix42088-spec/WindowSill 的 AGENTS.md 在我的 Windows 电脑上安装窗沿和诗岸双款模型。核对校验值，创建诗岸快捷方式并验证启动。需要我提供 Cubism Core 时提醒我。请告诉我实际装好了什么、还缺什么，以及聊天和语音的使用注意事项。账号由我自己配置。
 
-只想用小雀，可以直接说「请按 https://github.com/caix42088-spec/WindowSill 的 AGENTS.md 安装窗沿基础版，创建桌面快捷方式并验证小雀能启动」。
+只想用小雀，可以说「请按 https://github.com/caix42088-spec/WindowSill 的 AGENTS.md 安装窗沿基础版，创建桌面快捷方式并验证小雀能启动」。
 
-**For installation agents** — Follow [AGENTS.md](AGENTS.md). Install a model pack only when requested. Leave unrelated integrations disabled.
+## 让你的 Agent 自己接入窗沿
+
+平时用的 Agent 不在设置列表里？欢迎直接把仓库交给它，让它给自己做适配。能提供兼容 Chat Completions 的接口，就先试试小窗齿轮里的「自定义 API」。想接续原来的对话、调用本地工具，得看你的 Agent 是否开放了相应接口。
+
+**想发语音，推荐优先用能直接听录音的模型**，例如 [GPT‑6.3 Astra](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra) 或支持[音频理解的 Gemini](https://ai.google.dev/gemini-api/docs/audio)。还要确认你用的客户端和接口能把音频传给模型。若模型或接口只收文字，建议让 Agent 在适配时加上 **自动语音识别（ASR）**，先转成文字再发送。窗沿目前没有内置通用 ASR。
+
+可以直接复制这段适配请求。
+
+> 请把你自己接入 https://github.com/caix42088-spec/WindowSill 的聊天小窗。先检查你有哪些可用的 API、CLI 或本机接口，优先复用现有配置。需要改代码时在独立分支实现，保留原有连接方式。先打通文字收发，再按支持情况接入流式回复和语音。请优先推荐能直接听录音的 GPT‑6.3 Astra 或 Gemini，并核对接口是否支持音频。能听录音就传原音频，否则加本地 ASR，让我能核对转写再发送。用模拟数据测试，告诉我怎么启用、怎么切回去，以及哪些数据会离开电脑。上传录音或调用付费服务前先问我。
+
+**给安装或适配的 Agent**　完成后请主动向委托你的用户说明实际验证结果、启动入口、缺少的组件、录音和附件的去向、权限及可能产生的费用。说明语音走原音频还是 ASR，若都不支持，请明确提醒用户。详见 [Agent 交付清单](AGENTS.md#handoff) 和[适配指南](docs/setup.md#agent)。
 
 ## 自己安装
 
@@ -76,6 +95,6 @@ dotnet build desktop/WindowSill.csproj -c Release -o bin
 
 ## 许可
 
-诗岸模型包为非官方同人作品。模型和纹理单独提供，不适用代码许可。素材说明见各包内的 `README-zh.txt`。
+诗岸模型包及顶部两张演示动图为非官方同人作品。模型、纹理和演示动图不适用代码许可。素材说明见各包内的 `README-zh.txt`。
 
 源码按 [MIT + NO CLAUDE 1.0](LICENSE) 公开，采用[上游 MITNC 文本](https://github.com/the-shop/mitnc)。非排除方可依许可修改、分发和商用，须保留版权与许可声明并延续第 2 条。第 2(c) 条保留独立用户为自身非 Anthropic 目的选择工具的自由。本项目使用 `LicenseRef-MITNC-1.0`，含特定主体排除条款，按 [OSI 定义](https://opensource.org/osd) 归为源码可用项目。外部素材与服务各自适用原许可。

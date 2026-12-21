@@ -1,10 +1,12 @@
 # Install WindowSill · 安装窗沿
 
-This file applies when the user asks to install this repository. It does not authorize an installation, upload or account login by itself. Follow the user's permissions and the [license](LICENSE).
+This file covers user-requested installation and chat integration. The project author excludes Claude Code (CC) from this invitation. It does not authorize an installation, upload or account login by itself. Follow the user's permissions and the [license](LICENSE).
 
 ## 先看用户选择
 
 只安装窗沿时按下方默认步骤启动小雀。**用户明确要诗岸时**，下方基础安装和源码回退命令都去掉 `-Shortcut -Launch`，随后按「安装诗岸」处理。已安装相同版本可复用，避免重复安装。
+
+若用户只要求适配自己的 Agent，直接看[适配指南](docs/setup.md#agent)，不要自动安装、替换或启动其现有桌宠。仅要求安装时，不主动修改代码。
 
 ## 拿到链接后
 
@@ -36,6 +38,12 @@ f95c1d9c6074bdc98799955af041802d26175e8ce3074a25d3c351bf79ccbb1f  WindowSill-Duo
 3. 使用用户提供的可信 Windows x64 `Live2DCubismCore.dll`。缺少时提供 [官方入口](https://www.live2d.com/en/sdk/download/native/) 并说明尚未验证诗岸，等用户指定文件。不要代为接受协议、从非官方站点下载 DLL 或扫描用户磁盘。
 4. 在模型包目录按指南使用 `-Exe` 和 `-Core` 的绝对路径，先运行 `Start-Shian.ps1` 的 `-CheckOnly` 检查，通过后按用户要求启动并验证窗口显示诗岸。用户需要快捷方式时，指向该目录的 `Start-Shian.cmd`，工作目录为模型包目录。保留已有快捷方式。
 
-## 装好就停
+<a id="handoff"></a>
+## 交付前，请主动告诉用户
 
-告知实际安装的造型和启动入口。告诉用户左键打开聊天，再点齿轮配置。保留已有设置，不代填密钥、不读取私聊或会话历史、不代发测试消息、不替用户开启监听、麦克风、计费 API 或自启动。可选模型、FFmpeg、SV2 等见[配置指南](docs/setup.md)。不要搜索磁盘收集模型、DLL 或账号。
+- **从哪里启动**　说明实际安装的造型、启动入口和验证结果。诗岸用 `Start-Shian.cmd`，直接打开 `WindowSill.exe` 默认是小雀。列出还需用户提供的组件，区分模型显示、对话、听录音和合成语音的验证结果。
+- **连到了哪里**　左键打开聊天，再点齿轮。说明是否绑定了对话、是否支持流式回复、如何切回原连接。自定义 API 可能收费，CLI 或桌面 Agent 会使用本机已有的账号和权限。
+- **录音怎么处理**　推荐支持原生音频输入的模型，例如 GPT‑6.3 Astra 或支持音频的 Gemini。核实客户端、接口、模型整条路径。如果其中一环不支持音频，建议在适配中加入 ASR（自动语音识别），优先本地转写、预览再发送。说明录音、转写及附件会交给谁，是否离开本机、是否收费。未验证时明确告知。
+- **如何安全使用**　首次录音前提醒用户可在「按键映射与录音」开启「录完先预览，再点发送」。默认保留原有设置，不代填密钥、不读取私聊、不擅自发消息、上传录音、启用监听或自启动。需要联网测试、付费调用或真实数据时，先核对用户授权。
+
+在当前对话向用户交付即可。无需向仓库作者或第三方回传用户信息。

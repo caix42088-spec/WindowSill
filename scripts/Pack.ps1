@@ -11,7 +11,7 @@ try {
     $tracked = @(git ls-tree -r --name-only HEAD)
     if ($LASTEXITCODE -or !$tracked.Count) { throw 'No source tree.' }
     foreach ($name in $tracked) {
-        if ($name -cnotmatch '^(\.gitattributes|\.gitignore|LICENSE|README\.md|AGENTS\.md|CONTRIBUTING\.md|Install\.ps1|desktop/([A-Za-z0-9]+\.cs|WindowSill\.csproj|ShianLipSync\.lua)|docs/(setup\.md|(sparrow|night|audition)\.png)|scripts/(Run-WithModels|Install-Release|Test|Pack)\.ps1)$') {
+        if ($name -cnotmatch '^(\.gitattributes|\.gitignore|LICENSE|README\.md|AGENTS\.md|CONTRIBUTING\.md|Install\.ps1|desktop/([A-Za-z0-9]+\.cs|WindowSill\.csproj|ShianLipSync\.lua)|docs/(setup\.md|(sparrow|night|audition)\.png|shian-(q|bust)\.gif)|scripts/(Run-WithModels|Install-Release|Test|Pack)\.ps1)$') {
             throw "Unexpected public file: $name"
         }
     }
@@ -36,6 +36,10 @@ try {
         $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
         [IO.File]::Copy((Join-Path $tree $name),$target)
     }
+    # Keep the animated previews in the source tree and link them online in the lightweight Windows package.
+    $readme = Join-Path $stage 'README.md'
+    $text = [IO.File]::ReadAllText($readme).Replace('src="docs/shian-', 'src="https://raw.githubusercontent.com/caix42088-spec/WindowSill/main/docs/shian-')
+    [IO.File]::WriteAllText($readme, $text, [Text.UTF8Encoding]::new($false))
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::CreateFromDirectory($stage,$win)
     $lines = foreach ($path in $src,$win) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($path) }
