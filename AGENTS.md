@@ -37,8 +37,16 @@ b60a2a6d2f78aa31006a5ff5ddf268e3fed776c69aba930127b55e40d544205a  WindowSill-Shi
 c712ec98ba0aa628e854b0f31bb17684c6f6ec0fccdb1c5b30fb28d0999442fb  WindowSill-Duo-v3.zip
 ```
 
-3. 使用用户提供的可信 Windows x64 `Live2DCubismCore.dll`。缺少时提供 [官方入口](https://www.live2d.com/en/sdk/download/native/) 并说明尚未验证诗岸，等用户指定文件。不要代为接受协议、从非官方站点下载 DLL 或扫描用户磁盘。
-4. 在模型包目录按指南使用 `-Exe` 和 `-Core` 的绝对路径，先运行 `Start-Shian.ps1` 的 `-CheckOnly` 检查，通过后按用户要求启动并验证窗口显示诗岸。用户需要快捷方式时，指向该目录的 `Start-Shian.cmd`，工作目录为模型包目录。保留已有快捷方式。
+3. 已有用户提供的可信 Windows x64 `Live2DCubismCore.dll` 时直接复用。缺少时主动提供以下选择，别要求用户自己定位 DLL。若已得到明确确认或已提供官方 ZIP，直接继续。
+
+   > 请在 [Live2D 中文官网](https://www.live2d.com/zh-CHS/sdk/download/native/) 阅读并同意协议和隐私政策，完成页面要求。你已完成这些步骤并授权我从官网下载 Native SDK 吗？如果已经下载，直接给我 ZIP 的本机路径即可。
+
+   阅读 [Get-CubismCore.ps1](scripts/Get-CubismCore.ps1)，在仓库根目录按情况选一条命令，保留返回的绝对路径。下载或提取失败就停在此步，显示原因和[官网入口](https://www.live2d.com/zh-CHS/sdk/download/native/)，可以改用官网 ZIP。不要代用户接受协议、代填邮箱、扫描硬盘或使用第三方下载站。
+
+   - 已有官方 ZIP 时优先使用 `$core = .\scripts\Get-CubismCore.ps1 -SdkZip $zipPath`，其中 `$zipPath` 为用户提供的 ZIP 路径。
+   - 用户确认已完成官网要求并授权下载后，执行 `$core = .\scripts\Get-CubismCore.ps1 -OfficialDownloadConfirmed`。
+
+4. 在模型包目录运行 `.\Start-Shian.ps1 -Exe $exe -Core $core -CheckOnly`，其中 `$exe` 是基础程序的绝对路径。确认输出 `Checks passed`，检查截图中的所选造型。按用户要求启动时去掉 `-CheckOnly` 再运行，并验证窗口显示诗岸。用户需要快捷方式时，指向该目录的 `Start-Shian.cmd`，工作目录为模型包目录。保留已有快捷方式和聊天适配。
 
 <a id="handoff"></a>
 ## 交付前，请主动告诉用户

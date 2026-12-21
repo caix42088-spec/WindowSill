@@ -11,7 +11,7 @@ try {
     $tracked = @(git ls-tree -r --name-only HEAD)
     if ($LASTEXITCODE -or !$tracked.Count) { throw 'No source tree.' }
     foreach ($name in $tracked) {
-        if ($name -cnotmatch '^(\.gitattributes|\.gitignore|LICENSE|README\.md|AGENTS\.md|CONTRIBUTING\.md|Install\.ps1|desktop/([A-Za-z0-9]+\.cs|WindowSill\.csproj|ShianLipSync\.lua)|docs/(setup\.md|(sparrow|night|audition)\.png|shian-(q|bust|poke)\.gif)|scripts/(Run-WithModels|Install-Release|Test|Pack)\.ps1)$') {
+        if ($name -cnotmatch '^(\.gitattributes|\.gitignore|LICENSE|README\.md|AGENTS\.md|CONTRIBUTING\.md|Install\.ps1|desktop/([A-Za-z0-9]+\.cs|WindowSill\.csproj|ShianLipSync\.lua)|docs/(setup\.md|(sparrow|night|audition)\.png|shian-(q|bust|poke)\.gif)|scripts/(Run-WithModels|Install-Release|Get-CubismCore|Test|Pack)\.ps1)$') {
             throw "Unexpected public file: $name"
         }
     }
@@ -31,7 +31,7 @@ try {
     foreach ($name in 'WindowSill.exe','WindowSill.dll','WindowSill.deps.json','WindowSill.runtimeconfig.json') {
         Copy-Item -LiteralPath "$temp\bin\$name" -Destination $stage
     }
-    foreach ($name in 'Install.ps1','AGENTS.md','README.md','LICENSE','desktop/ShianLipSync.lua','scripts/Run-WithModels.ps1','docs/setup.md','docs/sparrow.png','docs/night.png','docs/audition.png') {
+    foreach ($name in 'Install.ps1','AGENTS.md','README.md','LICENSE','desktop/ShianLipSync.lua','scripts/Run-WithModels.ps1','scripts/Get-CubismCore.ps1','docs/setup.md','docs/sparrow.png','docs/night.png','docs/audition.png') {
         $target = Join-Path $stage $name
         $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
         [IO.File]::Copy((Join-Path $tree $name),$target)

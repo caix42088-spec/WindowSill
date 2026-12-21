@@ -5,6 +5,8 @@
 <p align="center">
   <strong>诗岸 CLAY · 窗沿实机渲染</strong><br>
   <a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-ShianQ-v3.zip">Q 版</a>　·　<a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Shian-v3.zip">半身版</a>　·　<a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-Duo-v3.zip">两套都要</a>
+  <br>
+  <strong><a href="https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-0.2.1-win-x64.zip">下载窗沿主程序</a>　·　<a href="https://www.live2d.com/zh-CHS/sdk/download/native/">下载诗岸所需的 Cubism Core（Live2D 中文官网）</a></strong>
 </p>
 
 # 窗沿 · WindowSill
@@ -13,7 +15,7 @@
 
 **Windows x64**　·　**.NET 8 桌面运行时**　·　**[下载 v0.2.1 Windows 包](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-0.2.1-win-x64.zip)**　·　[校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/SHA256SUMS.txt)　·　[配置指南](docs/setup.md)
 
-**想要上图里的诗岸？** 请下载基础程序和下方任意一个模型包，并自行准备获准使用的 Windows x64 版 Cubism Core。只装基础程序会看到小雀。也可以直接[交给自己的 Agent 安装](#agent-install)。
+**只看到小雀？** 诗岸需要主程序、模型包和 Windows x64 版 Cubism Core。三样都齐了就用模型包里的 **`Start-Shian.cmd`** 启动。缺少 Core 时，[交给 Agent 下载并安装](#agent-install)，不用自己找 DLL。
 
 ## 诗岸 CLAY · 同人模型选装
 
@@ -25,7 +27,7 @@
 
 [模型包 SHA-256 校验值](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/SHA256SUMS-models.txt) · [详细安装与切换说明](docs/setup.md#models)
 
-1. 解压基础程序和模型包，分别放在两个固定文件夹。准备自己获准使用的 [Live2D Cubism Core](https://www.live2d.com/en/sdk/download/native/)（Windows x64），无需声库。
+1. 解压基础程序、任意一个模型包和 [官方 Native SDK](https://www.live2d.com/zh-CHS/sdk/download/native/)，分别放在固定文件夹。SDK 里要选的文件是 `Core\dll\windows\x86_64\Live2DCubismCore.dll`。显示诗岸无需声库。
 2. 如果窗沿正在运行，先从托盘退出。在模型包里双击 **`Start-Shian.cmd`**。按提示选择 `WindowSill.exe` 和 `Live2DCubismCore.dll`，程序会记住路径。
 3. 以后用 **`Start-Shian.cmd`** 打开诗岸。直接打开 `WindowSill.exe` 默认显示内置小雀。
 
@@ -36,7 +38,9 @@
 
 把下面这段发给能操作你电脑的 Agent。把「双款」换成「Q 版」或「半身版」就能只装一套。**本项目的安装和适配邀请不包括 Claude Code（CC）。**
 
-> 请按 https://github.com/caix42088-spec/WindowSill 的 AGENTS.md 在我的 Windows 电脑上安装窗沿和诗岸双款模型。核对校验值，创建诗岸快捷方式并验证启动。需要我提供 Cubism Core 时提醒我。请告诉我实际装好了什么、还缺什么，以及聊天和语音的使用注意事项。账号由我自己配置。
+> 请按 https://github.com/caix42088-spec/WindowSill 的 AGENTS.md 在我的 Windows 电脑上安装窗沿和诗岸双款模型。缺 Core 时给我官网链接，等我确认已完成官网要求后，帮我下载并提取 x64 DLL。核对校验值，创建诗岸快捷方式，验证所选造型并告诉我聊天和语音的使用注意事项。保留已有配置。
+
+首次下载请自行在 [Live2D 官网](https://www.live2d.com/zh-CHS/sdk/download/native/) 阅读协议并完成页面要求。若网页已经下载了 ZIP，把本机文件路径交给 Agent 即可，无需重复下载或上传文件。
 
 只想用小雀，可以说「请按 https://github.com/caix42088-spec/WindowSill 的 AGENTS.md 安装窗沿基础版，创建桌面快捷方式并验证小雀能启动」。
 

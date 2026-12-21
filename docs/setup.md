@@ -82,7 +82,9 @@
 ### 第一次启动
 
 1. 下载并完整解压 [窗沿 v0.2.1 Windows x64](https://github.com/caix42088-spec/WindowSill/releases/download/v0.2.1/WindowSill-0.2.1-win-x64.zip) 和上面任意一包。保留两边的目录结构，单款包里的 `single` 文件夹也要保留。运行窗沿需要 [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。
-2. 从 [Live2D Cubism SDK for Native](https://www.live2d.com/en/sdk/download/native/) 按使用条件自行准备 Windows x64 的 `Live2DCubismCore.dll`。请只用可信且获准使用的文件。基础程序和模型包都不含这个 DLL。显示诗岸不需要 SV2 或声库。
+2. 打开 [Live2D 中文官方下载页](https://www.live2d.com/zh-CHS/sdk/download/native/)（[英文页面](https://www.live2d.com/en/sdk/download/native/)），自行阅读并同意条款，按页面要求操作。基础程序和模型包都不含 Core。显示诗岸不需要 SV2 或声库。
+   - **交给本机 Agent**　确认已完成官网要求后，授权 Agent [下载并提取 Core](../AGENTS.md#安装诗岸)。若已有官方 ZIP，右键「复制为路径」交给 Agent 即可。无需上传 SDK 或重新配置聊天。
+   - **自己装**　在 **Cubism SDK for Native** 下点 **下载最新版**，解压到固定目录。进入 SDK 版本文件夹，依次打开 `Core → dll → windows → x86_64`，找到 `Live2DCubismCore.dll`。跳过 `x86` 文件夹和 `.lib` 文件。[官方文件清单](https://github.com/Live2D/CubismNativeSamples/blob/develop/Core/RedistributableFiles.txt)
 3. 核对下载包的 SHA-256，退出托盘里正在运行的窗沿。双击模型包中的 **`Start-Shian.cmd`**。若未检测到默认安装，请选 `WindowSill.exe`，再选上一步的 DLL。可以为这个 CMD 创建桌面快捷方式。
 4. **Ctrl + 左键** 切换造型或大小。直接双击 `WindowSill.exe` 或使用基础版默认自启动会显示小雀。想换包，从托盘退出后启动另一包里的 CMD。
 
@@ -94,6 +96,12 @@
 1. 在托盘退出旧版后，把 v0.2.1 基础程序完整解压到新目录，保留旧程序和配置。
 2. 已有模型的用户无需再次下载模型。进入原模型包目录，打开 PowerShell，执行 `.\Start-Shian.ps1 -Choose`，依次选择新版 `WindowSill.exe` 与可信的 `Live2DCubismCore.dll`。首次成功后，原来的模型启动器会记住新路径。
 3. 使用新下载的 v3 模型包时，双击新包里的 `Start-Shian.cmd`，将自己的快捷方式指向这个文件。它会独立保存路径。打开右键菜单，在「自动互动」里看到「按住左键路过戳戳」就说明新版已生效。
+
+### Agent 如何获取 Core
+
+[下载脚本](../scripts/Get-CubismCore.ps1)使用 [Live2D 官网下载清单](https://cubism.live2d.com/sdk-native/js/download.js) 中的 Native SDK 5-r.5。在线模式仅从 `cubism.live2d.com` 下载，完成后清理临时 ZIP。本地模式保留你提供的 ZIP。两种方式都只取 Windows x64 DLL，检查文件格式，按文件摘要保存在 `%LOCALAPPDATA%\WindowSill\CubismCore` 下。摘要用于区分本地文件，不能证明来源。请只使用官方文件。
+
+若旧版压缩包里没有下载脚本，让 Agent 从[仓库主分支](https://github.com/caix42088-spec/WindowSill) 获取最新脚本即可，已有主程序和模型可以保留。
 
 ### 路径与检查
 

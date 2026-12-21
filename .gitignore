@@ -21,6 +21,7 @@
 !/scripts/
 /scripts/*
 !/scripts/Install-Release.ps1
+!/scripts/Get-CubismCore.ps1
 !/scripts/Run-WithModels.ps1
 !/scripts/Test.ps1
 !/scripts/Pack.ps1
